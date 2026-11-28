@@ -341,8 +341,8 @@ export default function EVScoreWidget(props: WidgetConfig) {
                                 Score Breakdown
                             </div>
                             {[
-                                { label: 'Level 2 Target', value: data.breakdown.nearby_chargers, max: 85 },
-                                { label: 'Fast Charging Target', value: data.breakdown.fast_charging, max: 15 },
+                                { label: 'Level 2 Target', value: data.breakdown.nearby_chargers, max: 50 },
+                                { label: 'Fast Charging Target', value: data.breakdown.fast_charging, max: 50 },
                             ].map((item) => (
                                 <div key={item.label} style={{ marginBottom: '12px' }}>
                                     <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '12px', marginBottom: '6px' }}>

@@ -1,16 +1,51 @@
 import type { TrafficData } from './traffic-data'
-import { trafficPerCapita } from './traffic-data'
+import mileage from '../data/passenger-miles-2023.json'
+import registrations from '../data/ev-registrations-2025.json'
+
+const stateMiles: Record<string, number> = mileage.states
+const countyMiles: Record<string, number> = mileage.counties
+const nationalBevs = registrations.states.reduce((sum, state) => sum + state.bev, 0)
 
 // A versioned national planning benchmark, scaled to the local plug-in fleet.
 // NREL 2030 National Charging Network: 33m PEVs, 1m public L2, 182k public DC.
 export const DEMAND_MODEL = {
-    version: 'fleet-provision-v1', registration_year: 2025, scenario_year: 2030,
+    version: 'travel-provision-v1', registration_year: 2025, scenario_year: 2030,
     scenario_plugin_count: 33000000, level2_per_vehicle: 1000000 / 33000000,
-    fast_per_vehicle: 182000 / 33000000, fast_per_bev: 182000 / (33000000 * 0.9), destination_weight: 85, fast_weight: 15,
+    fast_per_vehicle: 182000 / 33000000, fast_per_bev: 182000 / (33000000 * 0.9), destination_weight: 50, fast_weight: 50,
     minimum_traffic_multiplier: 0.5, maximum_traffic_multiplier: 2,
     source: 'https://driveelectric.gov/files/2030-charging-network.pdf'
 } as const
+type Family = 'all' | 'tesla' | 'other'
+export type CountyFastCoverage = Record<'current' | 'future', Record<Family, number>>
+
+/** Compare like geographies and require at least 95% of state mileage to match. */
+export function countyFastCoverage(state: string, counties: {
+    fips: string; supply: Record<Family, { dcfast_ports: number }>
+}[]): CountyFastCoverage | undefined {
+    const totalMiles = stateMiles[state]
+    if (!totalMiles) return undefined
+    const matchedMiles = counties.reduce((sum, county) => sum + (countyMiles[county.fips] ?? 0), 0)
+    if (matchedMiles < totalMiles * 0.95 || matchedMiles > totalMiles) return undefined
+    const coverage = { current: { all: 0, tesla: 0, other: 0 }, future: { all: 0, tesla: 0, other: 0 } }
+    for (const county of counties) {
+        const miles = countyMiles[county.fips] ?? 0
+        for (const horizon of ['current', 'future'] as const) {
+            const nationalTarget = horizon === 'current' ? nationalBevs * DEMAND_MODEL.fast_per_bev
+                : DEMAND_MODEL.scenario_plugin_count * DEMAND_MODEL.fast_per_vehicle
+            for (const family of ['all', 'tesla', 'other'] as const) {
+                const servedMiles = county.supply[family].dcfast_ports * mileage.national / nationalTarget
+                coverage[horizon][family] += Math.min(miles, servedMiles)
+            }
+        }
+    }
+    for (const horizon of ['current', 'future'] as const) {
+        for (const family of ['all', 'tesla', 'other'] as const) coverage[horizon][family] /= matchedMiles
+    }
+    return coverage
+}
+
 export interface DemandData {
+    county_fast_coverage?: CountyFastCoverage
     source: string; source_year: number; state_code: string
     bev: number; phev: number; state_population: number
     national_plugin_count: number
@@ -41,21 +76,28 @@ export interface ReadinessEvidence {
     limitations: string
 }
 export function demandTargets(data: DemandData | null | undefined, population: number | null | undefined,
-    traffic: TrafficData | null | undefined, future: boolean) {
+    _traffic: TrafficData | null | undefined, future: boolean, countyFips?: string) {
     if (!data || !population || !Number.isFinite(population) || population <= 0 ||
         ![data.bev, data.phev, data.state_population, data.national_plugin_count].every(n => Number.isFinite(n) && n >= 0) ||
         data.state_population <= 0 || data.national_plugin_count <= 0 || data.bev + data.phev <= 0) return null
     const fleet = (data.bev + data.phev) * (data.allocation === 'state_registration' ? 1 : population / data.state_population)
-    const observed = trafficPerCapita(traffic, population)
-    const intensity = observed ?? data.state_road_miles_per_capita
-    const reference = data.national_road_miles_per_capita
-    const multiplier = intensity !== null && reference !== null && Number.isFinite(intensity) && intensity > 0 && reference > 0
-        ? Math.max(DEMAND_MODEL.minimum_traffic_multiplier, Math.min(DEMAND_MODEL.maximum_traffic_multiplier, intensity / reference)) : 1
-    const scenarioFleet = fleet * Math.max(1, DEMAND_MODEL.scenario_plugin_count / data.national_plugin_count)
-    const vehicles = (future ? scenarioFleet : fleet) * multiplier
-    return { fleet, scenarioFleet, multiplier,
-        trafficBasis: observed !== null ? 'regional_2023' as const : intensity !== null ? 'state_2023_proxy' as const : 'unavailable' as const,
-        level2: vehicles * DEMAND_MODEL.level2_per_vehicle, fast: future ? vehicles * DEMAND_MODEL.fast_per_vehicle : vehicles * data.bev / (data.bev + data.phev) * DEMAND_MODEL.fast_per_bev }
+    const localShare = data.allocation === 'state_registration' ? 1 : population / data.state_population
+    const county = countyFips ? countyMiles[countyFips] : undefined
+    const state = stateMiles[data.state_code]
+    const miles = county ?? (state === undefined ? undefined : state * localShare)
+    const growth = Math.max(1, DEMAND_MODEL.scenario_plugin_count / data.national_plugin_count)
+    const scenarioFleet = fleet * growth
+    const residentFast = future ? scenarioFleet * DEMAND_MODEL.fast_per_vehicle
+        : data.bev * localShare * DEMAND_MODEL.fast_per_bev
+    const nationalFast = future ? DEMAND_MODEL.scenario_plugin_count * DEMAND_MODEL.fast_per_vehicle
+        : nationalBevs * DEMAND_MODEL.fast_per_bev
+    const travelFast = nationalFast * (miles ?? 0) / mileage.national
+    const fast = Math.max(residentFast, travelFast)
+    return { fleet, scenarioFleet, multiplier: residentFast > 0 ? fast / residentFast : 1,
+        trafficBasis: miles === undefined ? 'unavailable' as const :
+            county !== undefined || data.allocation === 'state_registration' ? 'regional_2023' as const : 'state_2023_proxy' as const,
+        level2: (future ? scenarioFleet : fleet) * DEMAND_MODEL.level2_per_vehicle, fast }
+
 }
 export function evidenceSummary(e: Omit<ReadinessEvidence, 'summary' | 'limitations'>): string {
     const number = (n: number) => n.toLocaleString('en-US', { maximumFractionDigits: 1 })

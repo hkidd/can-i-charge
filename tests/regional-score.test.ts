@@ -7,12 +7,12 @@ describe('absolute fleet/provision readiness',()=>{
  it('defines 100 as meeting both targets and keeps component totals exact',()=>{
   const result=calculateRegionalScore(scoreFixture())
   expect(result.score).toBe(100)
-  expect(result.breakdown).toEqual({nearby_chargers:85,fast_charging:15,network_diversity:0,charging_density:0})
+  expect(result.breakdown).toEqual({nearby_chargers:50,fast_charging:50,network_diversity:0,charging_density:0})
   expect(result.evidence).toMatchObject({estimated_plugin_vehicles:3300,target_level2_ports:100,target_fast_ports:18.2})
  })
  it('does not let excess fast charging compensate for a Level 2 shortage',()=>{
-  expect(calculateRegionalScore(scoreFixture(50,10000)).score).toBe(58)
-  expect(calculateRegionalScore(scoreFixture(10000,0)).score).toBe(85)
+  expect(calculateRegionalScore(scoreFixture(50,10000)).score).toBe(75)
+  expect(calculateRegionalScore(scoreFixture(10000,0)).score).toBe(50)
   expect(calculateRegionalScore(scoreFixture(0,0)).score).toBe(0)
  })
  it('decreases provision when EV demand grows and ignores peer scores',()=>{

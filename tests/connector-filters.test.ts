@@ -31,7 +31,7 @@ describe('measured connector and speed filters',()=>{
    const result=applyFiltersToData([summary],filters)[0]
    expect(result.score).not.toBeNull();expect(result.score).toBeGreaterThanOrEqual(0);expect(result.score).toBeLessThanOrEqual(100)
    expect(result.filtered_charger_count).not.toBeNull()
-   if(!connectors||!speeds){expect(result.score).toBe(0);expect(result.filtered_charger_count).toBe(0)}
+   if(!connectors||!speeds){expect(result.score).toBe(opportunityMode ? 100 : 0);expect(result.filtered_charger_count).toBe(0)}
   }
  })
  it('uses selected connector capacity in Opportunity Mode',()=>{

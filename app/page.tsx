@@ -23,8 +23,8 @@ const DEMO_SCORE_DATA: ScoreData = {
     message: 'Great EV infrastructure',
     location: 'Austin, TX 78701',
     breakdown: {
-        nearby_chargers: 63,
-        fast_charging: 15,
+        nearby_chargers: 40,
+        fast_charging: 38,
         network_diversity: 0,
         charging_density: 0
     },

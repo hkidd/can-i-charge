@@ -49,7 +49,7 @@ it('joins current scoring columns to legacy geometry results and reads every pag
     const body = await response.json()
     expect(body.count).toBe(2)
     expect(body.data.map((row: { charger_count: number }) => row.charger_count)).toEqual([2, 3])
-    expect(body.data[0]).toMatchObject({ dcfast_ports: 8, scoring_version: 'regional-v2', geometry })
+    expect(body.data[0]).toMatchObject({ dcfast_ports: 8, scoring_version: 'travel-provision-v1', ev_infrastructure_score: null, geometry })
     expect(fixtures.reads.filter(table => table === 'get_zip_data_with_geometry')).toHaveLength(3)
     expect(fixtures.reads.filter(table => table === 'zip_level_data')).toHaveLength(3)
 })

@@ -1,7 +1,7 @@
 import type { TrafficData } from './traffic-data'
 import type { FilterSummary, PublicSupply } from './station-filters'
 import { demandTargets, DEMAND_MODEL, evidenceSummary, type DemandData, type ReadinessEvidence } from './charging-demand'
-export const SCORING_VERSION = 'fleet-provision-v4'
+export const SCORING_VERSION = 'travel-provision-v1'
 export const MIN_CAPACITY_REPORTING_FRACTION = 0.95
 
 export interface ScoreDataQuality {
@@ -15,6 +15,7 @@ export interface ScoreDataQuality {
 }
 
 export interface ScoreInputs {
+    county_fips?: string
     demand_data?: DemandData | null
     public_supply?: PublicSupply | null
     traffic_data?: TrafficData | null
@@ -103,7 +104,7 @@ export function calculateRegionalScore(
     filters: ScoreFilters = DEFAULT_SCORE_FILTERS
 ): { score: number | null; breakdown: ScoreBreakdown | null; evidence: ReadinessEvidence | null } {
     const unrated = { score: null, breakdown: null, evidence: null }
-    const targets = demandTargets(data.demand_data, population, data.traffic_data, !!filters.opportunityMode)
+    const targets = demandTargets(data.demand_data, population, data.traffic_data, !!filters.opportunityMode, data.county_fips)
     if (!targets) return unrated
     const noSelection = (!filters.showLevel1 && !filters.showLevel2 && !filters.showDCFast) ||
         (filters.showTesla === false && filters.showCCS === false)
@@ -115,11 +116,13 @@ export function calculateRegionalScore(
     const level2 = !noSelection && filters.showLevel2 ? selected!.level2_ports! : 0
     const fast = !noSelection && filters.showDCFast ? selected!.dcfast_ports! : 0
     const l2Coverage = Math.min(1, level2 / targets.level2)
-    const fastCoverage = Math.min(1, fast / targets.fast)
-    const destinationPoints = Math.round(DEMAND_MODEL.destination_weight * l2Coverage)
-    const fastPoints = Math.round(DEMAND_MODEL.fast_weight * fastCoverage)
+    const family = filters.showTesla === false ? 'other' : filters.showCCS === false ? 'tesla' : 'all'
+    const countyCoverage = data.demand_data?.county_fast_coverage?.[filters.opportunityMode ? 'future' : 'current']?.[family]
+    const fastCoverage = Math.min(1, fast / targets.fast, countyCoverage ?? 1)
+    const destinationPoints = Math.floor(DEMAND_MODEL.destination_weight * l2Coverage)
+    const fastPoints = Math.floor(DEMAND_MODEL.fast_weight * fastCoverage)
     const provision = destinationPoints + fastPoints
-    const score = noSelection ? 0 : filters.opportunityMode ? 100 - provision : provision
+    const score = filters.opportunityMode ? 100 - provision : provision
     // Legacy keys retained for API clients. Only the two demand components remain.
     const breakdown = { nearby_chargers: destinationPoints, fast_charging: fastPoints,
         network_diversity: 0, charging_density: 0 }
@@ -134,7 +137,7 @@ export function calculateRegionalScore(
         excluded_restricted_stations: data.public_supply?.restricted_stations ?? 0,
         excluded_unknown_access_stations: data.public_supply?.unknown_access_stations ?? 0
     }
-    const evidence = { ...values, summary: evidenceSummary(values),
+    const evidence = { ...values, summary: evidenceSummary(values) + (countyCoverage === undefined ? (data.demand_data?.allocation === 'state_registration' ? ' County distribution is unavailable for this snapshot.' : '') : ` County distribution covers ${Math.round(countyCoverage * 100)}% of the modeled travel target.`),
         limitations: 'Planning benchmark, not measured utilization or guaranteed availability. Local EV ownership, charger uptime, power, home charging and route coverage are not measured. Connector filters keep the whole regional fleet as demand; Level 1 ports do not satisfy Level 2 or fast targets.' }
     return { score, breakdown, evidence }
 }
