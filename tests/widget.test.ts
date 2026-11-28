@@ -36,7 +36,7 @@ it('renders returned names and locations as text and restricts custom colors', a
 })
 
 it('uses the embedding script origin and sends configured credentials in a header', async () => {
-    const window = { location: { hostname: 'customer.invalid' } } as {
+    const window = { location: { hostname: 'localhost' } } as {
         location: { hostname: string }, CanICharge?: { initWidget(element: unknown): Promise<void> }
     }
     const fetch = vi.fn(async () => ({ ok: true, json: async () => ({
@@ -85,6 +85,7 @@ it('explains absolute provision, escapes evidence text, and shows only the two t
     const element={dataset:{zip:'80000',showBreakdown:'true'},innerHTML:''}
     await window.CanICharge!.initWidget(element)
     expect(element.innerHTML).toContain('&lt;b&gt;Demand evidence&lt;/b&gt;')
+    expect(element.innerHTML.match(/50\/50/g)).toHaveLength(2)
     expect(element.innerHTML).toContain('Level 2 Target')
     expect(element.innerHTML).not.toContain('Charging Options')
     expect(element.innerHTML).not.toContain('Higher score than')
