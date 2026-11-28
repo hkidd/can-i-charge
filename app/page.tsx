@@ -24,8 +24,8 @@ const DEMO_SCORE_DATA: ScoreData = {
     message: 'Illustrative readiness score',
     location: 'Example location',
     breakdown: {
-        nearby_chargers: 63,
-        fast_charging: 15,
+        nearby_chargers: 40,
+        fast_charging: 38,
         network_diversity: 0,
         charging_density: 0
     },
@@ -99,31 +99,11 @@ export default function LandingPage() {
 
     // Update theme-color meta tag for Safari browser chrome
     useEffect(() => {
-        // Solid colors for theme-color (Safari doesn't support rgba)
-        const solidColors: Record<keyof typeof SECTION_THEMES, string> = {
-            hero: '#030712',
-            stats: '#ffffff',
-            useCases: '#047857',
-            factors: '#1e293b',
-            rankings: '#1e40af',
-            widget: '#0f172a',
-            cta: '#fafafa'
-        }
-
-        const color = solidColors[currentSection]
-
-        // Next.js owns this metadata node. Update it without removing React's DOM.
-        const existingMeta = document.querySelector('meta[name="theme-color"]')
-        if (existingMeta) {
-            existingMeta.setAttribute('content', color)
-            return
-        }
-
-        const newMeta = document.createElement('meta')
-        newMeta.name = 'theme-color'
-        newMeta.content = color
-        document.head.appendChild(newMeta)
-        return () => newMeta.remove()
+        const meta = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]')
+        if (!meta) return
+        const previousColor = meta.content
+        meta.content = SECTION_THEMES[currentSection].bg
+        return () => { meta.content = previousColor }
     }, [currentSection])
 
     useEffect(() => {
@@ -396,8 +376,7 @@ export default function LandingPage() {
                                 Supply. Demand. Readiness.
                             </h2>
                             <p className='text-xl text-slate-400 max-w-2xl mx-auto'>
-                                Reported public ports compared with fleet-based
-                                charging targets
+                                How public charging serves residents and drivers passing through
                             </p>
                         </AnimatedSection>
 
@@ -418,7 +397,7 @@ export default function LandingPage() {
                                 {
                                     icon: Building2,
                                     title: 'Fast Charging',
-                                    subtitle: 'BEV fast-charging target',
+                                    subtitle: 'Local EVs and passing traffic',
                                     color: '#3b82f6'
                                 },
                                 {
@@ -475,7 +454,7 @@ export default function LandingPage() {
                                 </h2>
                                 <p className='text-xl text-blue-100 mb-8'>
                                     Each score compares public ports with charging targets
-                                    based on the state’s EV fleet. A score of 100 means
+                                    based on local EV ownership, traffic, and where fast chargers are located. A score of 100 means
                                     both modeled targets are met. These states are shown
                                     in score order; peer rankings do not affect the score.
                                 </p>

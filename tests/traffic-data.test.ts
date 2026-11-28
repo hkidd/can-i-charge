@@ -25,3 +25,10 @@ it('combines the documented Alaska successor areas without name matching or popu
  expect(trafficForCounty(new Map([['02063',20],['02066',30]]),'02261')).toBe(50)
  expect(trafficForCounty(new Map([['02063',20]]),'02261')).toBeUndefined()
 })
+
+it('keeps only light-duty road miles for the travel model without changing legacy totals',async()=>{
+ const rows=[row('06037','2201210200','100'),row('06037','2201310200','200'),row('06037','2201320200','300'),row('06037','2201610200','400'),row('06037','2201110200','500')]
+ expect((await parseAnnualTraffic(lines(rows))).counties.get('06037')).toBe(1500)
+ expect((await parseAnnualTraffic(lines(rows),'light_duty')).counties.get('06037')).toBe(600)
+ await expect(parseAnnualTraffic(lines([row('06037','2201610200')]),'light_duty')).rejects.toThrow('vehicle class')
+})

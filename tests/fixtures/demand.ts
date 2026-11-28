@@ -1,7 +1,7 @@
 import type { DemandData } from '@/lib/charging-demand'
 import { emptyPublicSupply } from '@/lib/station-filters'
 export const demandFixture: DemandData = {
-    source: 'fixture', source_year: 2025, state_code: 'CO', bev: 2970, phev: 330,
+    source: 'fixture', source_year: 2025, state_code: 'XX', bev: 2970, phev: 330,
     state_population: 10000, national_plugin_count: 7454800, allocation: 'state_registration',
     state_road_miles_per_capita: null, national_road_miles_per_capita: null
 }

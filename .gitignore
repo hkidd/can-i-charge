@@ -44,6 +44,7 @@ next-env.d.ts
 # Large data files
 /data/*
 !/data/ev-registrations-2025.json
+!/data/passenger-miles-2023.json
 *.geojson
 *.shp
 *.dbf

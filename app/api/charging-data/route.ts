@@ -1,3 +1,4 @@
+import { calculateRegionalScore, SCORING_VERSION } from '@/lib/regional-score'
 import { NextRequest, NextResponse } from 'next/server'
 import { getSupabaseAdmin } from '@/lib/supabase-admin'
 import { validateResponse, ChargingDataResponseSchema } from '@/lib/api-validation'
@@ -65,6 +66,7 @@ export async function GET(request: NextRequest) {
                 .order(orderColumn).range(from, to).abortSignal(signal))
         }
 
+        data = data.map(row => ({ ...row, ev_infrastructure_score: calculateRegionalScore(row).score, scoring_version: SCORING_VERSION }))
         const response = validateResponse(ChargingDataResponseSchema, {
             zoom, granularity, bounds: { north, south, east, west }, count: data.length, data
         }, 'charging-data')
