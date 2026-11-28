@@ -95,29 +95,11 @@ export default function LandingPage() {
 
     // Update theme-color meta tag for Safari browser chrome
     useEffect(() => {
-        // Solid colors for theme-color (Safari doesn't support rgba)
-        const solidColors: Record<keyof typeof SECTION_THEMES, string> = {
-            hero: '#030712',
-            stats: '#ffffff',
-            useCases: '#059669',
-            factors: '#1e293b',
-            rankings: '#1e40af',
-            widget: '#0f172a',
-            cta: '#fafafa'
-        }
-
-        const color = solidColors[currentSection]
-
-        // Safari sometimes needs the meta tag to be fully replaced, not just updated
-        const existingMeta = document.querySelector('meta[name="theme-color"]')
-        if (existingMeta) {
-            existingMeta.remove()
-        }
-
-        const newMeta = document.createElement('meta')
-        newMeta.name = 'theme-color'
-        newMeta.content = color
-        document.head.appendChild(newMeta)
+        const meta = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]')
+        if (!meta) return
+        const previousColor = meta.content
+        meta.content = SECTION_THEMES[currentSection].bg
+        return () => { meta.content = previousColor }
     }, [currentSection])
 
     // Fetch top states on mount
