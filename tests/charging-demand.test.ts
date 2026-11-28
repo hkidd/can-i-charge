@@ -1,9 +1,10 @@
 import {expect,it} from 'vitest'
-import {demandTargets} from '@/lib/charging-demand'
+import {countyFastCoverage,demandTargets} from '@/lib/charging-demand'
 import {demandFixture,scoreFixture} from './fixtures/demand'
 import {calculateRegionalScore,DEFAULT_SCORE_FILTERS} from '@/lib/regional-score'
 import {emptyPublicSupply,addPublicStation} from '@/lib/station-filters'
 import {processNRELStation} from '@/lib/station-model'
+import miles from '../data/passenger-miles-2023.json'
 import registrations from '../data/ev-registrations-2025.json'
 
 it('reconciles the pinned state fleet to the national registration total',()=>{
@@ -23,11 +24,15 @@ it('uses BEVs for fast demand and all plug-ins for the destination target',()=>{
  const b=demandTargets({...demandFixture,bev:1650,phev:1650},10000,null,false)!
  expect(a.level2).toBe(b.level2);expect(a.fast).toBeGreaterThan(b.fast)
 })
-it('labels state traffic as a proxy and bounds outlier road intensity',()=>{
- const data={...demandFixture,state_road_miles_per_capita:100,national_road_miles_per_capita:25}
- expect(demandTargets(data,10000,null,false)).toMatchObject({multiplier:2,trafficBasis:'state_2023_proxy'})
- const traffic={source:'fixture',year:2023,annual_vmt:365*10000*5,retrieved_at:'2026-11-25',scope:'county' as const,county_count:1,expected_county_count:1}
- expect(demandTargets(data,10000,traffic,false)).toMatchObject({multiplier:.5,trafficBasis:'regional_2023'})
+it('keeps a travel floor in low-adoption states and distinguishes county miles from ZIP estimates',()=>{
+ const data={...demandFixture,state_code:'WV',bev:1,phev:0}
+ const state=demandTargets(data,10000,null,false)!
+ expect(state.fast).toBeCloseTo(164.06,1)
+ expect(state.trafficBasis).toBe('regional_2023')
+ const local={...data,allocation:'population_estimate' as const}
+ expect(demandTargets(local,1000,null,false)?.fast).toBeCloseTo(state.fast/10)
+ expect(demandTargets(local,1000,null,false)?.trafficBasis).toBe('state_2023_proxy')
+ expect(demandTargets(local,1000,null,false,'54001')?.trafficBasis).toBe('regional_2023')
 })
 it('excludes restricted and unknown-access supply instead of applying an invented discount',()=>{
  const supply=emptyPublicSupply()
@@ -46,4 +51,20 @@ it('never changes a score merely because a site adds a new connector family',()=
  const input=scoreFixture(50,10);const before=calculateRegionalScore(input).score
  input.public_supply.all.tesla_count=200;input.public_supply.all.ccs_count=300
  expect(calculateRegionalScore(input).score).toBe(before)
+})
+
+it('caps fast-port credit in each county before aggregating statewide coverage', () => {
+ const county = (fips: string, ports: number) => {
+  const capacity = { dcfast_ports: ports }
+  return { fips, supply: { all: capacity, tesla: capacity, other: { dcfast_ports: 0 } } }
+ }
+ const rest = Object.keys(miles.counties).filter(code => code.startsWith('54') && !['54001','54003'].includes(code)).map(code => county(code, 0))
+ expect(countyFastCoverage('WV', [county('54001', 1000)])).toBeUndefined()
+ const clustered = countyFastCoverage('WV', [...rest, county('54001', 1000), county('54003', 0)])!
+ const distributed = countyFastCoverage('WV', [...rest, county('54001', 500), county('54003', 500)])!
+ expect(distributed.current.all).toBeGreaterThan(clustered.current.all)
+ expect(distributed.current.other).toBe(0)
+ const input = scoreFixture()
+ input.demand_data.county_fast_coverage = clustered
+ expect(calculateRegionalScore(input).score).toBe(50 + Math.floor(50 * clustered.current.all))
 })

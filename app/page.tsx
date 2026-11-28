@@ -1,7 +1,8 @@
 'use client'
 
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import { motion } from 'framer-motion'
+import { useReducedMotionPreference } from '@/lib/use-reduced-motion'
 import { Car, Zap, Building2, MapPin, Gauge } from 'lucide-react'
 import {
     AnimatedSection,
@@ -15,16 +16,16 @@ import EVScoreWidget, { ScoreData } from '@/components/EVScoreWidget'
 import Header from '@/components/Header'
 import AddressSearch from '@/components/AddressSearch'
 
-// Demo data for widget examples (Austin, TX - 78701)
+// Illustrative preview data, never presented as a live location result.
 const DEMO_SCORE_DATA: ScoreData = {
     score: 78,
     grade: 'B+',
     percentile: null,
-    message: 'Great EV infrastructure',
-    location: 'Austin, TX 78701',
+    message: 'Illustrative readiness score',
+    location: 'Example location',
     breakdown: {
-        nearby_chargers: 63,
-        fast_charging: 15,
+        nearby_chargers: 40,
+        fast_charging: 38,
         network_diversity: 0,
         charging_density: 0
     },
@@ -33,7 +34,7 @@ const DEMO_SCORE_DATA: ScoreData = {
         dcfast_count: 12,
         dcfast_within_5_miles: 12,
         nearest: {
-            name: 'Tesla Supercharger',
+            name: 'Example charging station',
             distance: 0.3
         }
     },
@@ -44,7 +45,7 @@ const DEMO_SCORE_DATA: ScoreData = {
 const SECTION_THEMES = {
     hero: { bg: '#030712', text: 'white', navBg: 'rgba(3, 7, 18, 0.9)' },
     stats: { bg: '#ffffff', text: 'dark', navBg: 'rgba(255, 255, 255, 0.9)' },
-    useCases: { bg: '#059669', text: 'white', navBg: 'rgba(5, 150, 105, 0.9)' }, // Emerald
+    useCases: { bg: '#047857', text: 'white', navBg: 'rgba(4, 120, 87, 0.95)' }, // Emerald
     factors: { bg: '#1e293b', text: 'white', navBg: 'rgba(30, 41, 59, 0.9)' }, // Dark slate
     rankings: { bg: '#1e40af', text: 'white', navBg: 'rgba(30, 64, 175, 0.9)' }, // Bold blue
     widget: { bg: '#0f172a', text: 'white', navBg: 'rgba(15, 23, 42, 0.9)' }, // Darker slate
@@ -52,11 +53,14 @@ const SECTION_THEMES = {
 }
 
 export default function LandingPage() {
-    const [showWidget, setShowWidget] = useState(false)
-    const [widgetAddress, setWidgetAddress] = useState('')
+    const reduceMotion = useReducedMotionPreference()
+    const [scoreResult, setScoreResult] = useState<ScoreData | null>(null)
+    const resultRef = useRef<HTMLDivElement>(null)
     const [topStates, setTopStates] = useState<
-        { rank: number; state: string; score: number }[]
+        { state: string; score: number }[]
     >([])
+    const [statesStatus, setStatesStatus] = useState<'loading' | 'ready' | 'error'>('loading')
+    const [statesAttempt, setStatesAttempt] = useState(0)
     const [currentSection, setCurrentSection] =
         useState<keyof typeof SECTION_THEMES>('hero')
 
@@ -95,53 +99,44 @@ export default function LandingPage() {
 
     // Update theme-color meta tag for Safari browser chrome
     useEffect(() => {
-        // Solid colors for theme-color (Safari doesn't support rgba)
-        const solidColors: Record<keyof typeof SECTION_THEMES, string> = {
-            hero: '#030712',
-            stats: '#ffffff',
-            useCases: '#059669',
-            factors: '#1e293b',
-            rankings: '#1e40af',
-            widget: '#0f172a',
-            cta: '#fafafa'
-        }
-
-        const color = solidColors[currentSection]
-
-        // Safari sometimes needs the meta tag to be fully replaced, not just updated
-        const existingMeta = document.querySelector('meta[name="theme-color"]')
-        if (existingMeta) {
-            existingMeta.remove()
-        }
-
-        const newMeta = document.createElement('meta')
-        newMeta.name = 'theme-color'
-        newMeta.content = color
-        document.head.appendChild(newMeta)
+        const meta = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]')
+        if (!meta) return
+        const previousColor = meta.content
+        meta.content = SECTION_THEMES[currentSection].bg
+        return () => { meta.content = previousColor }
     }, [currentSection])
 
-    // Fetch top states on mount
     useEffect(() => {
+        const controller = new AbortController()
+        let active = true
+        const timer = setTimeout(() => controller.abort(), 10000)
         async function fetchTopStates() {
             try {
-                const res = await fetch('/api/top-states')
-                if (res.ok) {
-                    const data = await res.json()
-                    setTopStates(data.slice(0, 8)) // Top 8 states
-                }
-            } catch (error) {
-                console.error('Failed to fetch top states:', error)
-            }
+                const response = await fetch('/api/top-states', { signal: controller.signal })
+                if (!response.ok) throw new Error('State comparison unavailable')
+                const rows: unknown = await response.json()
+                if (!Array.isArray(rows)) throw new Error('Invalid state comparison')
+                const valid = rows.filter((row): row is { state: string; score: number } =>
+                    row !== null && typeof row === 'object' &&
+                    typeof row.state === 'string' && Number.isFinite(row.score) &&
+                    row.score >= 0 && row.score <= 100)
+                if (!valid.length) throw new Error('No state comparison available')
+                if (active) { setTopStates(valid.slice(0, 8)); setStatesStatus('ready') }
+            } catch {
+                if (active) setStatesStatus('error')
+            } finally { clearTimeout(timer) }
         }
-        fetchTopStates()
-    }, [])
+        void fetchTopStates()
+        return () => { active = false; clearTimeout(timer); controller.abort() }
+    }, [statesAttempt])
 
-    const handleScoreResult = (data: { location?: string }) => {
-        if (data?.location) {
-            setWidgetAddress(data.location)
-            setShowWidget(true)
-        }
-    }
+    const handleScoreResult = (data: ScoreData) => setScoreResult(data)
+
+    useEffect(() => {
+        if (!scoreResult) return
+        resultRef.current?.focus({ preventScroll: true })
+        resultRef.current?.scrollIntoView({ block: 'start', behavior: 'instant' })
+    }, [scoreResult])
 
     return (
         <>
@@ -178,15 +173,16 @@ export default function LandingPage() {
                     }
                 />
 
+                <main>
                 {/* Hero Section - Dark */}
                 <section
                     data-section='hero'
-                    className='relative min-h-screen flex items-center justify-center px-6 pt-20 bg-[#030712]'
+                    className='relative min-h-[100dvh] flex items-center justify-center px-6 pt-28 pb-16 md:pt-32 md:pb-24 bg-[#030712]'
                 >
                     {/* US Map visualization in background */}
                     <USMapDots />
 
-                    <div className='relative z-10 max-w-4xl mx-auto text-center'>
+                    <div className='relative z-10 w-full min-w-0 max-w-4xl mx-auto text-center'>
                         <AnimatedText
                             text='Is your area EV ready?'
                             as='h1'
@@ -196,10 +192,10 @@ export default function LandingPage() {
                         />
 
                         <AnimatedSection delay={0.4}>
-                            <p className='text-xl md:text-2xl text-white/60 mb-12 max-w-2xl mx-auto'>
-                                The EV Readiness Score for any US location. Know
-                                the charging infrastructure before you go, move,
-                                or build.
+                            <p className='text-xl md:text-2xl text-white/75 mb-10 max-w-2xl mx-auto'>
+                                See how reported public charging ports compare
+                                with estimated EV demand, today and in a 2030
+                                planning scenario.
                             </p>
                         </AnimatedSection>
 
@@ -208,22 +204,32 @@ export default function LandingPage() {
                                 variant='hero'
                                 showButton={true}
                                 buttonText='Get Score'
-                                showAnimatedPlaceholder={true}
+                                showAnimatedPlaceholder={!reduceMotion}
                                 showScoreCard={false}
                                 onScoreResult={handleScoreResult}
                                 className='mb-8'
                             />
                         </AnimatedSection>
 
-                        {showWidget && (
+                        <p className='text-sm text-white/70 leading-relaxed mb-8'>
+                            Current readiness: 0–100. Higher means more of the modeled target is met.{' '}
+                            <a href='/methodology' className='underline underline-offset-4 text-blue-300 hover:text-white'>How scores work</a>
+                        </p>
+
+                        {scoreResult && (
                             <motion.div
-                                initial={{ opacity: 0, y: 20, scale: 0.95 }}
-                                animate={{ opacity: 1, y: 0, scale: 1 }}
-                                transition={{ duration: 0.5 }}
-                                className='flex justify-center'
+                                initial={{ opacity: 0 }}
+                                animate={{ opacity: 1 }}
+                                transition={{ duration: reduceMotion ? 0 : 0.2 }}
+                                ref={resultRef}
+                                tabIndex={-1}
+                                className='mx-auto w-full max-w-md scroll-mt-24 [&>div]:max-w-full'
+                                role='region'
+                                aria-label='Readiness result'
+                                aria-live='polite'
                             >
                                 <EVScoreWidget
-                                    address={widgetAddress}
+                                    demoData={scoreResult}
                                     size='detailed'
                                     theme='glass'
                                     showBreakdown={true}
@@ -237,7 +243,7 @@ export default function LandingPage() {
                 {/* Stats Section - Clean White */}
                 <section
                     data-section='stats'
-                    className='py-24 md:py-32 px-6 bg-white'
+                    className='py-16 md:py-24 px-6 bg-white'
                 >
                     <div className='max-w-6xl mx-auto w-full'>
                         <AnimatedSection className='text-center mb-16'>
@@ -247,13 +253,13 @@ export default function LandingPage() {
                                 </span>{' '}
                                 Real coverage.
                             </h2>
-                            <p className='text-xl text-gray-500'>
+                            <p className='text-xl text-gray-600'>
                                 Aggregated from the National Renewable Energy
                                 Laboratory
                             </p>
                         </AnimatedSection>
 
-                        <div className='grid grid-cols-1 md:grid-cols-3 gap-8 md:gap-16 lg:gap-24'>
+                        <div className='grid grid-cols-1 md:grid-cols-3 gap-8 md:gap-8 lg:gap-12'>
                             {[
                                 {
                                     value: 84000,
@@ -275,9 +281,9 @@ export default function LandingPage() {
                                 }
                             ].map((stat, i) => (
                                 <AnimatedSection key={i} delay={i * 0.15}>
-                                    <div className='text-center px-4'>
+                                    <div className='text-center min-w-0 px-2'>
                                         <div
-                                            className='text-5xl sm:text-6xl md:text-7xl lg:text-8xl font-bold mb-4'
+                                            className='text-4xl sm:text-5xl md:text-5xl lg:text-6xl xl:text-7xl font-bold tabular-nums whitespace-nowrap mb-4'
                                             style={{ color: stat.color }}
                                         >
                                             <AnimatedCounter
@@ -285,7 +291,7 @@ export default function LandingPage() {
                                                 suffix={stat.suffix}
                                             />
                                         </div>
-                                        <div className='text-gray-500 text-lg font-medium'>
+                                        <div className='text-gray-600 text-lg font-medium'>
                                             {stat.label}
                                         </div>
                                     </div>
@@ -298,7 +304,7 @@ export default function LandingPage() {
                 {/* Use Cases Section - Emerald */}
                 <section
                     data-section='useCases'
-                    className='py-24 md:py-32 px-6 bg-[#059669]'
+                    className='py-16 md:py-24 px-6 bg-[#047857]'
                 >
                     <div className='max-w-5xl mx-auto w-full'>
                         <AnimatedSection className='text-center mb-16'>
@@ -322,13 +328,13 @@ export default function LandingPage() {
                                     icon: Zap,
                                     title: 'Operators',
                                     description:
-                                        'Identify underserved areas with high demand for deployment.'
+                                        'Compare current provision and modeled 2030 gaps before investigating a site.'
                                 },
                                 {
                                     icon: Building2,
                                     title: 'Real Estate',
                                     description:
-                                        'Add EV Readiness scores to show future-ready value.'
+                                        'Understand an area’s public charging provision alongside local property research.'
                                 }
                             ].map((item, i) => (
                                 <AnimatedSection key={i} delay={i * 0.15}>
@@ -349,7 +355,7 @@ export default function LandingPage() {
                                         <h3 className='text-2xl font-bold text-white mb-3'>
                                             {item.title}
                                         </h3>
-                                        <p className='text-blue-100 leading-relaxed'>
+                                        <p className='text-emerald-50 leading-relaxed'>
                                             {item.description}
                                         </p>
                                     </motion.div>
@@ -362,7 +368,7 @@ export default function LandingPage() {
                 {/* How It Works Section - Dark Slate */}
                 <section
                     data-section='factors'
-                    className='py-24 md:py-32 px-6 bg-[#1e293b]'
+                    className='py-16 md:py-24 px-6 bg-[#1e293b]'
                 >
                     <div className='max-w-6xl mx-auto w-full'>
                         <AnimatedSection className='text-center mb-16'>
@@ -370,8 +376,7 @@ export default function LandingPage() {
                                 Supply. Demand. Readiness.
                             </h2>
                             <p className='text-xl text-slate-400 max-w-2xl mx-auto'>
-                                Reported public ports compared with fleet-based
-                                charging targets
+                                How public charging serves residents and drivers passing through
                             </p>
                         </AnimatedSection>
 
@@ -392,7 +397,7 @@ export default function LandingPage() {
                                 {
                                     icon: Building2,
                                     title: 'Fast Charging',
-                                    subtitle: 'BEV fast-charging target',
+                                    subtitle: 'Local EVs and passing traffic',
                                     color: '#3b82f6'
                                 },
                                 {
@@ -439,21 +444,19 @@ export default function LandingPage() {
                 {/* State Rankings Section - Bold Blue */}
                 <section
                     data-section='rankings'
-                    className='py-24 md:py-32 px-6 bg-[#1e40af]'
+                    className='py-16 md:py-24 px-6 bg-[#1e40af]'
                 >
                     <div className='max-w-6xl mx-auto w-full'>
                         <div className='grid grid-cols-1 lg:grid-cols-2 gap-16 items-center'>
                             <AnimatedSection direction='left'>
-                                <p className='text-blue-200 text-sm font-medium uppercase tracking-wider mb-4'>
-                                    State benchmarks
-                                </p>
                                 <h2 className='text-4xl md:text-5xl font-bold mb-6 text-white'>
-                                    Current state provision
+                                    Charging provision, state by state
                                 </h2>
                                 <p className='text-xl text-blue-100 mb-8'>
-                                    Absolute targets based on state EV registrations.
-                                    A score of 100 means both modeled charging
-                                    provision targets are met.
+                                    Each score compares public ports with charging targets
+                                    based on local EV ownership, traffic, and where fast chargers are located. A score of 100 means
+                                    both modeled targets are met. These states are shown
+                                    in score order; peer rankings do not affect the score.
                                 </p>
                                 <Button href='/explore' variant='secondary'>Explore Full Map</Button>
                                 <a href='/methodology' className='block mt-5 text-blue-100 underline'>How this score works</a>
@@ -461,19 +464,17 @@ export default function LandingPage() {
 
                             <AnimatedSection direction='right'>
                                 <div className='bg-white/10 backdrop-blur-sm rounded-2xl p-6'>
-                                    <AnimatedBarChart
-                                        data={
-                                            topStates.length > 0
-                                                ? topStates
-                                                : [
-                                                      {
-                                                          rank: 1,
-                                                          state: 'Loading...',
-                                                          score: 0
-                                                      }
-                                                  ]
-                                        }
-                                    />
+                                    {statesStatus === 'ready' ? <AnimatedBarChart data={topStates} /> :
+                                        statesStatus === 'loading' ? <p role='status' className='py-12 text-blue-100'>Loading state scores…</p> :
+                                            <div className='py-8 space-y-4'>
+                                                <p role='status' className='text-blue-100'>State scores are temporarily unavailable.</p>
+                                                <button type='button' className='underline underline-offset-4 text-white' onClick={() => {
+                                                    setStatesStatus('loading')
+                                                    setStatesAttempt(attempt => attempt + 1)
+                                                }}>Try loading scores again</button>
+                                                <a href='/explore' className='block text-blue-100 underline'>Explore the map</a>
+                                            </div>}
+
                                 </div>
                             </AnimatedSection>
                         </div>
@@ -483,94 +484,36 @@ export default function LandingPage() {
                 {/* Widget Showcase Section - Dark Slate */}
                 <section
                     data-section='widget'
-                    className='py-24 md:py-32 px-6 bg-[#0f172a]'
+                    className='py-16 md:py-24 px-6 bg-[#0f172a]'
                 >
                     <div className='max-w-6xl mx-auto w-full'>
                         <div className='grid grid-cols-1 lg:grid-cols-2 gap-16 items-center'>
                             <AnimatedSection direction='left'>
-                                <p className='text-gray-400 text-sm font-medium uppercase tracking-wider mb-4'>
-                                    Embed Widget
-                                </p>
                                 <h2 className='text-4xl md:text-5xl font-bold mb-6 text-white'>
-                                    Add to any website
+                                    EV readiness on your website
                                 </h2>
-                                <p className='text-xl text-gray-400 mb-8'>
-                                    One line of code. Three flexible sizes.
-                                    Instant EV Readiness scores on your site.
+                                <p className='text-xl text-slate-300 mb-6 leading-relaxed'>
+                                    Embeddable scores and API access are in development.
+                                    The free map is available now; integrations are coming later.
                                 </p>
-                                <div className='bg-gray-800 rounded-xl p-6 font-mono text-sm'>
-                                    <div className='text-gray-500 mb-2'>
-                                        {'<!-- Add to your site -->'}
-                                    </div>
-                                    <div className='space-y-1'>
-                                        <div>
-                                            <span className='text-cyan-400'>
-                                                {'<script '}
-                                            </span>
-                                            <span className='text-emerald-400'>
-                                                src
-                                            </span>
-                                            <span className='text-white'>
-                                                =
-                                            </span>
-                                            <span className='text-amber-400'>
-                                                {
-                                                    '"https://canicharge.com/widget.js"'
-                                                }
-                                            </span>
-                                        </div>
-                                        <div className='pl-8'>
-                                            <span className='text-emerald-400'>
-                                                data-key
-                                            </span>
-                                            <span className='text-white'>
-                                                =
-                                            </span>
-                                            <span className='text-blue-400'>
-                                                {'"YOUR_API_KEY"'}
-                                            </span>
-                                        </div>
-                                        <div className='pl-8'>
-                                            <span className='text-emerald-400'>
-                                                data-zip
-                                            </span>
-                                            <span className='text-white'>
-                                                =
-                                            </span>
-                                            <span className='text-amber-400'>
-                                                {'"78701"'}
-                                            </span>
-                                            <span className='text-cyan-400'>
-                                                {'>'}
-                                            </span>
-                                        </div>
-                                        <div>
-                                            <span className='text-cyan-400'>
-                                                {'</script>'}
-                                            </span>
-                                        </div>
-                                    </div>
-                                </div>
-                                <div className='mt-8 flex gap-4'>
-                                    <Button
-                                        href='/widget-demo'
-                                        variant='primary'
-                                    >
-                                        View Examples
-                                    </Button>
-                                    <Button href='/docs' variant='secondary'>
-                                        API Docs
-                                    </Button>
-                                </div>
+                                <p className='text-slate-300 mb-8 leading-relaxed'>
+                                    This illustrative preview shows how a location score could
+                                    appear on your site. It is not a live location result.
+                                </p>
+                                <Button href='/coming-soon' variant='primary'>
+                                    About API &amp; widgets
+                                </Button>
                             </AnimatedSection>
                             {/* Widget Preview */}
                             <AnimatedSection direction='right'>
-                                <div className='flex justify-center lg:justify-start'>
+                                <div className='mx-auto w-full max-w-sm'>
+                                    <p className='text-sm text-slate-300 mb-4'>Illustrative widget preview</p>
                                     <motion.div
-                                        animate={{ y: [0, -8, 0] }}
+                                        className='[&>div]:max-w-full'
+                                        animate={{ y: reduceMotion ? 0 : [0, -8, 0] }}
                                         transition={{
                                             duration: 4,
-                                            repeat: Infinity,
+                                            repeat: reduceMotion ? 0 : Infinity,
                                             ease: 'easeInOut'
                                         }}
                                     >
@@ -588,13 +531,13 @@ export default function LandingPage() {
                     </div>
                 </section>
                 {/* CTA Section - Simple off-white */}
-                <section data-section='cta' className='py-32 px-6 bg-[#fafafa]'>
+                <section data-section='cta' className='py-20 md:py-28 px-6 bg-[#fafafa]'>
                     <div className='max-w-4xl mx-auto text-center'>
                         <AnimatedSection>
                             <h2 className='text-4xl md:text-6xl font-bold mb-6 text-gray-900'>
                                 Ready to explore?
                             </h2>
-                            <p className='text-xl text-gray-500 mb-10 max-w-xl mx-auto'>
+                            <p className='text-xl text-gray-600 mb-10 max-w-xl mx-auto'>
                                 Discover EV charging infrastructure across the
                                 United States.
                             </p>
@@ -604,6 +547,7 @@ export default function LandingPage() {
                         </AnimatedSection>
                     </div>
                 </section>
+                </main>
                 {/* Footer - Clean Gray */}
                 <footer className='bg-gray-100 border-t border-gray-200'>
                     <div className='max-w-6xl mx-auto px-6 py-16'>
@@ -624,7 +568,7 @@ export default function LandingPage() {
                                         <span className='text-blue-500'>?</span>
                                     </span>
                                 </div>
-                                <p className='text-gray-500 text-sm leading-relaxed'>
+                                <p className='text-gray-600 text-sm leading-relaxed'>
                                     The EV Readiness Score for any US location.
                                 </p>
                             </div>
@@ -637,27 +581,20 @@ export default function LandingPage() {
                                     <li>
                                         <a
                                             href='/explore'
-                                            className='text-gray-500 hover:text-gray-900 transition-colors'
+                                            className='text-gray-600 hover:text-gray-900 transition-colors'
                                         >
                                             Interactive Map
                                         </a>
                                     </li>
                                     <li>
                                         <a
-                                            href='/widget-demo'
-                                            className='text-gray-500 hover:text-gray-900 transition-colors'
+                                            href='/coming-soon'
+                                            className='text-gray-600 hover:text-gray-900 transition-colors'
                                         >
-                                            Embed Widget
+                                            API &amp; widgets · coming soon
                                         </a>
                                     </li>
-                                    <li>
-                                        <a
-                                            href='/docs'
-                                            className='text-gray-500 hover:text-gray-900 transition-colors'
-                                        >
-                                            API Access
-                                        </a>
-                                    </li>
+
                                 </ul>
                             </div>
                             {/* Resources */}
@@ -668,16 +605,16 @@ export default function LandingPage() {
                                 <ul className='space-y-3 text-sm'>
                                     <li>
                                         <a
-                                            href='/docs'
-                                            className='text-gray-500 hover:text-gray-900 transition-colors'
+                                            href='/methodology'
+                                            className='text-gray-600 hover:text-gray-900 transition-colors'
                                         >
-                                            API Documentation
+                                            How scores work
                                         </a>
                                     </li>
                                     <li>
                                         <a
                                             href='/support'
-                                            className='text-gray-500 hover:text-gray-900 transition-colors'
+                                            className='text-gray-600 hover:text-gray-900 transition-colors'
                                         >
                                             Support
                                         </a>
@@ -687,7 +624,7 @@ export default function LandingPage() {
                                             href='https://polar.sh/canicharge/portal'
                                             target='_blank'
                                             rel='noopener noreferrer'
-                                            className='text-gray-500 hover:text-gray-900 transition-colors'
+                                            className='text-gray-600 hover:text-gray-900 transition-colors'
                                         >
                                             Manage Subscription
                                         </a>
@@ -703,7 +640,7 @@ export default function LandingPage() {
                                     <li>
                                         <a
                                             href='/support#feedback'
-                                            className='text-gray-500 hover:text-gray-900 transition-colors'
+                                            className='text-gray-600 hover:text-gray-900 transition-colors'
                                         >
                                             Feedback
                                         </a>
@@ -713,10 +650,10 @@ export default function LandingPage() {
                         </div>
                         {/* Bottom Bar */}
                         <div className='border-t border-gray-200 pt-8 flex flex-col md:flex-row items-center justify-between gap-4'>
-                            <div className='text-gray-400 text-sm'>
+                            <div className='text-gray-600 text-sm'>
                                 © {new Date().getFullYear()} Can I Charge?
                             </div>
-                            <div className='text-sm text-gray-400'>
+                            <div className='text-sm text-gray-600'>
                                 Data from{' '}
                                 <a
                                     href='https://afdc.energy.gov'

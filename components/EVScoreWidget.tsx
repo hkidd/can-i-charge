@@ -28,6 +28,7 @@ export interface ScoreData {
     nearest_charger_miles: number | null
     evidence?: ReadinessEvidence | null
     data_quality?: ScoreDataQuality
+    region?: { name: string; type: string; match: 'requested_region' | 'boundary' }
 }
 
 export interface WidgetConfig {
@@ -209,7 +210,7 @@ export default function EVScoreWidget(props: WidgetConfig) {
                                 height: '28px',
                                 borderRadius: '6px',
                                 background: getGradeColor(data.grade),
-                                color: '#fff',
+                                color: data.score === null ? '#fff' : '#111827',
                                 fontWeight: 700,
                                 fontSize: '12px',
                             }}
@@ -237,6 +238,9 @@ export default function EVScoreWidget(props: WidgetConfig) {
         <div
             style={{
                 width: config.size === 'detailed' ? '340px' : '300px',
+                maxWidth: '100%',
+                boxSizing: 'border-box',
+                overflowWrap: 'anywhere',
                 padding: '24px',
                 background: theme.background,
                 color: theme.color,
@@ -251,12 +255,12 @@ export default function EVScoreWidget(props: WidgetConfig) {
             }}
         >
             {/* Header */}
-            <div style={{ marginBottom: '20px', fontSize: '12px', fontWeight: 600, opacity: 0.5, letterSpacing: '0.05em', textTransform: 'uppercase' }}>
+            <div style={{ marginBottom: '20px', fontSize: '12px', fontWeight: 600, opacity: 0.75, letterSpacing: '0.05em', textTransform: 'uppercase' }}>
                 EV Readiness Score
             </div>
 
             {loading ? (
-                <div style={{ textAlign: 'center', padding: '32px 20px', opacity: 0.5 }}>
+                <div style={{ textAlign: 'center', padding: '32px 20px', opacity: 0.75 }}>
                     <div style={{ marginBottom: '8px' }}>Loading...</div>
                 </div>
             ) : error ? (
@@ -273,7 +277,7 @@ export default function EVScoreWidget(props: WidgetConfig) {
                                 height: '72px',
                                 borderRadius: '16px',
                                 background: `linear-gradient(135deg, ${getGradeColor(data.grade)}, ${getGradeColor(data.grade)}dd)`,
-                                color: '#fff',
+                                color: data.score === null ? '#fff' : '#111827',
                                 display: 'flex',
                                 alignItems: 'center',
                                 justifyContent: 'center',
@@ -288,7 +292,7 @@ export default function EVScoreWidget(props: WidgetConfig) {
                             <div style={{ fontSize: '40px', fontWeight: 700, lineHeight: 1, background: `linear-gradient(135deg, ${theme.color}, ${theme.color}aa)`, WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent', backgroundClip: 'text' }}>
                                 {data.score ?? '—'}
                             </div>
-                            <div style={{ fontSize: '13px', opacity: 0.5, marginTop: '4px' }}>
+                            <div style={{ fontSize: '13px', opacity: 0.75, marginTop: '4px' }}>
                                 {data.score === null ? 'Unrated' : 'out of 100'}
                             </div>
                         </div>
@@ -305,11 +309,16 @@ export default function EVScoreWidget(props: WidgetConfig) {
                             border: `1px solid ${theme.border}`,
                         }}
                     >
-                        {data.evidence?.summary ?? 'Estimated public charging provision.'}
+                        {data.score === null ? 'There is not enough verified data to rate this area.' :
+                            'Current target coverage. Higher is better; 100 means both modeled charging targets are met.'}
                         <a href='/methodology' style={{ display: 'block', marginTop: '8px', color: theme.primary }}>How this score works</a>
                     </div>
 
-                    {data.evidence && <p style={{ fontSize: '11px', opacity: 0.65, lineHeight: 1.5, marginBottom: '16px' }}>{data.evidence.limitations}</p>}
+                    {data.evidence && <details style={{ fontSize: '13px', lineHeight: 1.6, marginBottom: '20px' }}>
+                        <summary style={{ cursor: 'pointer', fontWeight: 600 }}>Demand estimates and limitations</summary>
+                        <p style={{ marginTop: '12px' }}>{data.evidence.summary}</p>
+                        <p style={{ marginTop: '12px' }}>{data.evidence.limitations}</p>
+                    </details>}
                     {/* Quick stats */}
                     {data.data_quality?.message && (
                         <p role='note' style={{ fontSize: '12px', opacity: 0.75, lineHeight: 1.5, marginBottom: '16px' }}>
@@ -318,14 +327,14 @@ export default function EVScoreWidget(props: WidgetConfig) {
                     )}
                     <div style={{ fontSize: '13px', marginBottom: '20px', lineHeight: 1.6 }}>
                         <div style={{ marginBottom: '4px' }}>
-                            <span style={{ fontWeight: 600 }}>{data.chargers.within_5_miles} chargers</span>
-                            <span style={{ opacity: 0.6 }}> within 5 miles</span>
+                            <span style={{ fontWeight: 600 }}>{data.chargers.within_5_miles} charging {data.chargers.within_5_miles === 1 ? 'site' : 'sites'}</span>
+                            <span style={{ opacity: 0.75 }}> within 5 miles{data.region ? data.region.match === 'requested_region' ? ` of the ${data.region.type === 'zip' ? 'ZIP' : data.region.type} center` : ' of the searched location' : ''}</span>
                             {data.chargers.dcfast_within_5_miles > 0 && (
-                                <span style={{ opacity: 0.6 }}> ({data.chargers.dcfast_within_5_miles} fast)</span>
+                                <span style={{ opacity: 0.8 }}> ({data.chargers.dcfast_within_5_miles} fast)</span>
                             )}
                         </div>
                         {data.chargers.nearest && (
-                            <div style={{ opacity: 0.6 }}>
+                            <div style={{ opacity: 0.8 }}>
                                 Nearest: <span style={{ fontWeight: 500, color: theme.color }}>{data.nearest_charger_miles?.toFixed(1)} mi</span>
                                 {data.chargers.nearest.name && (
                                     <span> — {data.chargers.nearest.name}</span>
@@ -337,12 +346,12 @@ export default function EVScoreWidget(props: WidgetConfig) {
                     {/* Breakdown */}
                     {config.showBreakdown && data.breakdown && (
                         <div style={{ borderTop: `1px solid ${theme.border}`, paddingTop: '20px', marginBottom: '20px' }}>
-                            <div style={{ fontSize: '11px', fontWeight: 600, marginBottom: '12px', opacity: 0.5, letterSpacing: '0.05em', textTransform: 'uppercase' }}>
+                            <div style={{ fontSize: '11px', fontWeight: 600, marginBottom: '12px', opacity: 0.75, letterSpacing: '0.05em', textTransform: 'uppercase' }}>
                                 Score Breakdown
                             </div>
                             {[
-                                { label: 'Level 2 Target', value: data.breakdown.nearby_chargers, max: 85 },
-                                { label: 'Fast Charging Target', value: data.breakdown.fast_charging, max: 15 },
+                                { label: 'Level 2 Target', value: data.breakdown.nearby_chargers, max: 50 },
+                                { label: 'Fast Charging Target', value: data.breakdown.fast_charging, max: 50 },
                             ].map((item) => (
                                 <div key={item.label} style={{ marginBottom: '12px' }}>
                                     <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '12px', marginBottom: '6px' }}>
@@ -366,7 +375,7 @@ export default function EVScoreWidget(props: WidgetConfig) {
                     )}
 
                     {/* Location */}
-                    <div style={{ fontSize: '12px', opacity: 0.5, marginBottom: config.showBranding ? '16px' : 0 }}>
+                    <div style={{ fontSize: '12px', opacity: 0.75, marginBottom: config.showBranding ? '16px' : 0 }}>
                         {data.location}
                     </div>
 
@@ -377,7 +386,6 @@ export default function EVScoreWidget(props: WidgetConfig) {
                                 borderTop: `1px solid ${theme.border}`,
                                 paddingTop: '16px',
                                 fontSize: '11px',
-                                opacity: 0.4,
                             }}
                         >
                             Powered by{' '}

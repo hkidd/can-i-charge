@@ -35,9 +35,11 @@ export function csvFields(line: string): string[] {
     fields.push(field)
     return fields
 }
-export async function parseAnnualTraffic(lines: AsyncIterable<string>) {
+/** MOVES source types 21, 31 and 32: passenger cars/trucks and light commercial trucks. */
+export function isLightDutyScc(scc: string): boolean { return /^220\d(?:21|31|32)\d{4}$/.test(scc) }
+export async function parseAnnualTraffic(lines: AsyncIterable<string>, vehicleClass: 'all' | 'light_duty' = 'all') {
     const counties = new Map<string, number>(); const keys = new Set<string>()
-    let header: string[] | undefined; let rows = 0
+    let header: string[] | undefined; let rows = 0, selected = 0
     for await (const raw of lines) {
         const line = raw.trim()
         if (!line) continue
@@ -53,9 +55,12 @@ export async function parseAnnualTraffic(lines: AsyncIterable<string>) {
         const key = fields.slice(0, 6).join('|')
         if (keys.has(key)) throw new Error('Duplicate traffic activity row')
         keys.add(key); rows++
+        if (vehicleClass === 'light_duty' && !isLightDutyScc(fields[5])) continue
+        selected++
         counties.set(fields[1], (counties.get(fields[1]) ?? 0) + value)
     }
     if (!rows) throw new Error('Empty traffic dataset')
+    if (!selected) throw new Error('No traffic observations for the requested vehicle class')
     return { counties, rows }
 }
 

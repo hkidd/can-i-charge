@@ -1,3 +1,4 @@
+import { countyFastCoverage } from './charging-demand'
 import { calculateRegionalScore, SCORING_VERSION } from './regional-score'
 import type { Station } from './station-model'
 import type { PopulationData } from './population-data'
@@ -83,7 +84,7 @@ function population(code: string, values: Map<string, number>, reference: Region
         ? priorSource.startsWith('previous_') ? priorSource : `previous_${priorSource}` : 'previous_unverified'
     return { population: old != null && old > 0 ? old : null, population_source: old != null && old > 0 ? provenance : 'unknown' }
 }
-function fields(region: Region, people: ReturnType<typeof population>, now: string) {
+function fields(region: Region, people: ReturnType<typeof population>, now: string, countyFips?: string) {
     const summary = region.summary
     return {
         ...summary, ...people,
@@ -92,7 +93,7 @@ function fields(region: Region, people: ReturnType<typeof population>, now: stri
         center_lat: numeric(region.reference?.center_lat) ?? region.lat,
         center_lng: numeric(region.reference?.center_lng) ?? region.lng,
         fast_charger_count: summary.dcfast_count,
-        ev_infrastructure_score: regionalScore({ ...summary, demand_data: region.demand, traffic_data: region.reference?.traffic_data as TrafficData | undefined }, people.population),
+        ev_infrastructure_score: regionalScore({ ...summary, county_fips: countyFips, demand_data: region.demand, traffic_data: region.reference?.traffic_data as TrafficData | undefined }, people.population),
         need_score: people.population == null ? null : Math.max(0, Math.min(100, people.population / 10000 - summary.charger_count * 5)),
         data_version: DATA_VERSION, scoring_version: SCORING_VERSION, updated_at: now
     }
@@ -178,11 +179,16 @@ export function buildRegionalSnapshot(stations: Station[], people: PopulationDat
     const states = [...stateRegions.values()].map(item => {
         // Census state FIPS are supplied by the geography index.
         const fips = index.counties.find(county => county.state === item.state)?.fips.slice(0, 2) ?? ''
+        if (item.demand) {
+            const localCounties = [...counties.values()].filter(county => county.state === item.state)
+            item.demand.county_fast_coverage = countyFastCoverage(item.state,
+                localCounties.map(county => ({ fips: county.code, supply: county.summary.public_supply })))
+        }
         return { state_name: item.name, ...fields(item, population(fips, people.states, item.reference, people.source), now), zoom_range: '0-4' }
     })
     const countyRows = [...counties.values()].map(item => ({
         county_name: item.name, county_fips: item.code, state: item.state,
-        ...fields(item, population(item.code, people.counties, item.reference, people.source), now),
+        ...fields(item, population(item.code, people.counties, item.reference, people.source), now, item.code),
         // Preserve traffic observations while rebuilding charger counts.
         daily_vmt: item.reference?.traffic_data ? annualToDaily((item.reference.traffic_data as TrafficData).annual_vmt, (item.reference.traffic_data as TrafficData).year) : numeric(item.reference?.daily_vmt),
         vmt_per_capita: item.reference?.traffic_data ? trafficPerCapita(item.reference.traffic_data as TrafficData, population(item.code, people.counties, item.reference, people.source).population) : numeric(item.reference?.vmt_per_capita),

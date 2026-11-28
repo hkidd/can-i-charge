@@ -169,8 +169,8 @@
         let breakdownHtml = '';
         if (config.showBreakdown && data.breakdown) {
             const items = [
-                { label: 'Level 2 Target', value: data.breakdown.nearby_chargers, max: 85 },
-                { label: 'Fast Charging Target', value: data.breakdown.fast_charging, max: 15 },
+                { label: 'Level 2 Target', value: data.breakdown.nearby_chargers, max: 50 },
+                { label: 'Fast Charging Target', value: data.breakdown.fast_charging, max: 50 },
             ];
 
             breakdownHtml = `
@@ -292,9 +292,7 @@
         if (config.lat) params.set('lat', config.lat.toString());
         if (config.lng) params.set('lng', config.lng.toString());
 
-        const url = window.location.hostname === 'localhost'
-            ? `/api/ev-score?${params.toString()}`
-            : `${API_BASE}/api/ev-score?${params.toString()}`;
+        const url = `${API_BASE}/api/ev-score?${params.toString()}`;
 
         const response = await fetch(url, {
             headers: config.apiKey ? { Authorization: `Bearer ${config.apiKey}` } : {}
