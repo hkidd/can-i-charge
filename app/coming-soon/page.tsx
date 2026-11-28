@@ -1,65 +1,41 @@
-'use client'
-
-import { motion } from 'framer-motion'
+import type { Metadata } from 'next'
 import { Zap } from 'lucide-react'
 import Header from '@/components/Header'
+import { Button } from '@/components/landing'
+
+export const metadata: Metadata = {
+    title: 'API & widgets — coming soon | Can I Charge?',
+    description: 'API access and embeddable EV readiness scores are in development. Explore the free charging readiness map today.',
+    robots: { index: false, follow: true }
+}
 
 export default function ComingSoonPage() {
     return (
-        <div className="scrollable-page bg-[#030712]">
-            <Header currentPage="home" theme="dark" />
-
-            <main className="relative min-h-screen flex items-center justify-center px-6">
-                {/* Background gradient */}
-                <div className="absolute inset-0 pointer-events-none overflow-hidden">
-                    <div
-                        className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[800px] h-[800px] rounded-full"
-                        style={{
-                            background: 'radial-gradient(circle, rgba(37, 99, 235, 0.08) 0%, transparent 60%)',
-                        }}
-                    />
-                </div>
-
-                <div className="relative z-10 max-w-lg mx-auto text-center">
-                    <motion.div
-                        initial={{ opacity: 0, scale: 0.9 }}
-                        animate={{ opacity: 1, scale: 1 }}
-                        transition={{ duration: 0.5 }}
-                        className="mb-8"
-                    >
-                        <div className="w-20 h-20 mx-auto rounded-2xl bg-gradient-to-br from-blue-500 to-blue-600 flex items-center justify-center shadow-lg shadow-blue-500/25">
-                            <Zap className="w-10 h-10 text-white" />
-                        </div>
-                    </motion.div>
-
-                    <motion.div
-                        initial={{ opacity: 0, y: 20 }}
-                        animate={{ opacity: 1, y: 0 }}
-                        transition={{ delay: 0.2 }}
-                    >
-                        <h1 className="text-4xl md:text-5xl font-bold text-white mb-4">
-                            Coming Soon
-                        </h1>
-                        <p className="text-xl text-white/50 mb-8">
-                            Our API and embeddable widget are in development.
-                            You can explore current charging readiness on the free map.
+        <div className='scrollable-page bg-[#030712]'>
+            <Header currentPage='launch' theme='dark' showAnimations={false} />
+            <main className='flex min-h-[100dvh] items-center px-6 pt-28 pb-16 md:pt-32 md:pb-24'>
+                <div className='mx-auto w-full max-w-3xl'>
+                    <div className='mb-8 flex h-14 w-14 items-center justify-center rounded-xl bg-blue-600' aria-hidden='true'>
+                        <Zap className='h-7 w-7 text-white' />
+                    </div>
+                    <h1 className='max-w-2xl text-4xl md:text-6xl font-bold tracking-tight leading-tight text-white'>
+                        API and widgets are coming soon
+                    </h1>
+                    <p className='mt-6 max-w-2xl text-lg md:text-xl leading-relaxed text-slate-300'>
+                        We’re developing embeddable readiness scores and API access for other
+                        websites and apps. Integrations are not open for signup yet.
+                    </p>
+                    <div className='mt-10 border-t border-white/15 pt-8'>
+                        <h2 className='text-xl font-semibold text-white'>The free map is ready to explore</h2>
+                        <p className='mt-3 max-w-xl leading-relaxed text-slate-300'>
+                            Compare current charging provision and the modeled 2030 gap
+                            across states, counties, and ZIP codes. No account required.
                         </p>
-                    </motion.div>
-
-                    <motion.div
-                        initial={{ opacity: 0 }}
-                        animate={{ opacity: 1 }}
-                        transition={{ delay: 0.6 }}
-                        className="mt-12"
-                    >
-                        <p className="text-white/60 text-sm mb-4">In the meantime, explore the free map</p>
-                        <a
-                            href="/explore"
-                            className="inline-flex items-center gap-2 px-5 py-2.5 bg-white/5 hover:bg-white/10 text-white font-medium rounded-lg border border-white/10 transition-colors"
-                        >
-                            Open Map
-                        </a>
-                    </motion.div>
+                        <div className='mt-6 flex flex-col sm:flex-row items-start gap-4'>
+                            <Button href='/explore'>Explore the map</Button>
+                            <Button href='/methodology' variant='secondary'>How scores work</Button>
+                        </div>
+                    </div>
                 </div>
             </main>
         </div>

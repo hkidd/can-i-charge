@@ -6,7 +6,7 @@ import { motion } from 'framer-motion'
 import { Button } from '@/components/landing'
 
 interface HeaderProps {
-    currentPage?: 'home' | 'map' | 'widget' | 'docs' | 'pricing' | 'support'
+    currentPage?: 'home' | 'map' | 'widget' | 'docs' | 'pricing' | 'support' | 'methodology' | 'launch'
     theme?: 'light' | 'dark'
     navBg?: string
     borderColor?: string
@@ -25,9 +25,8 @@ export default function Header({
     const border = borderColor || (isDark ? 'rgba(255,255,255,0.05)' : 'rgba(0,0,0,0.05)')
 
     const navLinks = [
-        { href: '/widget-demo', label: 'Widget', id: 'widget' as const },
-        { href: '/docs', label: 'API', id: 'docs' as const },
-        { href: '/pricing', label: 'Pricing', id: 'pricing' as const },
+        { href: '/methodology', label: 'How scores work', id: 'methodology' as const },
+        { href: '/coming-soon', label: 'API & widgets', id: 'launch' as const },
     ]
 
     const Logo = showAnimations ? motion.a : 'a'
@@ -47,6 +46,7 @@ export default function Header({
 
     return (
         <nav
+            aria-label='Main navigation'
             className="fixed top-0 left-0 right-0 z-50 px-4 md:px-6 py-3 md:py-4 backdrop-blur-xl"
             style={{
                 backgroundColor: bgStyle,
@@ -78,10 +78,11 @@ export default function Header({
                         <a
                             key={link.href}
                             href={link.href}
+                            aria-current={currentPage === link.id ? 'page' : undefined}
                             className={`text-sm md:text-base transition-colors hidden sm:block ${
                                 currentPage === link.id
-                                    ? (isDark ? 'text-white' : 'text-gray-900')
-                                    : (isDark ? 'text-white/60 hover:text-white' : 'text-gray-500 hover:text-gray-900')
+                                    ? (isDark ? 'text-white underline underline-offset-8' : 'text-gray-900 underline underline-offset-8')
+                                    : (isDark ? 'text-white/90 hover:text-white' : 'text-gray-600 hover:text-gray-900')
                             }`}
                         >
                             {link.label}

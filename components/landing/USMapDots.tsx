@@ -149,8 +149,10 @@ export default function USMapDots() {
                 }}
             />
             <svg
+                aria-hidden='true'
+                focusable='false'
                 viewBox='0 0 100 90'
-                className='absolute top-[55%] left-1/2 -translate-x-1/2 -translate-y-1/2 w-[95%] sm:w-[110%] md:w-[100%] lg:w-[95%] xl:w-[90%] max-w-[1200px] h-auto opacity-[0.6]'
+                className='absolute top-[60%] left-1/2 -translate-x-1/2 -translate-y-1/2 w-[95%] sm:w-[110%] md:w-[100%] lg:w-[95%] xl:w-[90%] max-w-[1200px] h-auto opacity-[0.08] md:opacity-[0.14]'
                 preserveAspectRatio='xMidYMid meet'
             >
                 {/* Regular dots */}

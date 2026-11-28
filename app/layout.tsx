@@ -12,9 +12,9 @@ export const viewport: Viewport = {
 }
 
 export const metadata: Metadata = {
-    title: 'Can I Charge? - EV Charging Infrastructure Scores',
+    title: 'Can I Charge? | EV Charging Readiness',
     description:
-        'Discover EV charging infrastructure availability for any US address. Get instant scores and insights for electric vehicle charging stations.',
+        'Explore public charging readiness across US states, counties, and ZIP codes. Compare reported ports with modeled EV demand today and in a 2030 scenario.',
     keywords: [
         'EV charging',
         'electric vehicle',
@@ -25,15 +25,15 @@ export const metadata: Metadata = {
         'DC fast charging',
         'Level 2 charging'
     ],
-    metadataBase: new URL(process.env.NEXT_PUBLIC_URL || 'https://can-i-charge.vercel.app'),
+    metadataBase: new URL(process.env.NEXT_PUBLIC_URL || 'https://www.canicharge.com'),
     openGraph: {
-        title: 'Can I Charge? - EV Charging Infrastructure Scores',
-        description: 'Discover EV charging infrastructure availability for any US address. Get instant scores and insights.',
+        title: 'Can I Charge? | EV Charging Readiness',
+        description: 'Compare public charging provision with estimated EV demand. Explore current readiness and the modeled 2030 gap.',
         url: '/',
         siteName: 'Can I Charge?',
         images: [
             {
-                url: '/og-image.png',
+                url: '/opengraph-image',
                 width: 1200,
                 height: 630,
                 alt: 'Can I Charge? - EV Charging Infrastructure Map'
@@ -44,9 +44,9 @@ export const metadata: Metadata = {
     },
     twitter: {
         card: 'summary_large_image',
-        title: 'Can I Charge? - EV Charging Infrastructure Scores',
-        description: 'Discover EV charging infrastructure availability for any US address.',
-        images: ['/og-image.png']
+        title: 'Can I Charge? | EV Charging Readiness',
+        description: 'Explore current public charging readiness and the modeled 2030 gap.',
+        images: ['/opengraph-image']
     },
     robots: {
         index: true,

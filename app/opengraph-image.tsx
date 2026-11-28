@@ -80,7 +80,7 @@ export default function Image() {
                         marginBottom: 48,
                     }}
                 >
-                    EV Charging Infrastructure Scores
+                    EV Charging Readiness
                 </div>
 
                 {/* Feature highlights */}
@@ -101,7 +101,7 @@ export default function Image() {
                                 boxShadow: '0 0 20px rgba(16, 185, 129, 0.8)',
                             }}
                         />
-                        <span style={{ fontSize: 24, color: '#ecfdf5' }}>Real-time Data</span>
+                        <span style={{ fontSize: 24, color: '#ecfdf5' }}>Public charging</span>
                     </div>
                     <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
                         <div
@@ -113,7 +113,7 @@ export default function Image() {
                                 boxShadow: '0 0 20px rgba(6, 182, 212, 0.8)',
                             }}
                         />
-                        <span style={{ fontSize: 24, color: '#ecfdf5' }}>Traffic Analysis</span>
+                        <span style={{ fontSize: 24, color: '#ecfdf5' }}>Modeled EV demand</span>
                     </div>
                     <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
                         <div
