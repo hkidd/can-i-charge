@@ -1,3 +1,4 @@
+import { cityScoreInputs } from './city-score'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { z } from 'zod'
 import { distanceMiles } from './nearby-stations'
@@ -45,6 +46,7 @@ export async function resolveScoreLocation(params: URLSearchParams, getDatabase:
     let lng = Number(longitude)
     let address = params.get('address')?.trim() ?? ''
     const zip = params.get('zip')?.trim() ?? ''
+    const city = params.get('city')?.trim() ?? ''
     const countyName = params.get('county')?.trim() ?? ''
     const stateName = params.get('state')?.trim() ?? ''
     const state = US_STATES.find(item => item.code === stateName.toUpperCase() || item.name.toLowerCase() === stateName.toLowerCase())
@@ -54,7 +56,10 @@ export async function resolveScoreLocation(params: URLSearchParams, getDatabase:
         !Number.isFinite(lat) || !Number.isFinite(lng) || lat < -90 || lat > 90 || lng < -180 || lng > 180)) {
         throw new ScoreLocationError('Valid latitude and longitude are required', 400)
     }
-    if (address.length > 500 || countyName.length > 200) throw new ScoreLocationError('Location is too long', 400)
+    if (params.has('city') && (!city || !state || countyName || zip || address || hasCoordinates)) {
+        throw new ScoreLocationError('Provide a city and its state together', 400)
+    }
+    if (city.length > 200 || address.length > 500 || countyName.length > 200) throw new ScoreLocationError('Location is too long', 400)
     if (zip && !/^\d{5}$/.test(zip)) throw new ScoreLocationError('A five-digit ZIP code is required', 400)
     if (stateName && !state) throw new ScoreLocationError('A valid US state name or abbreviation is required', 400)
     if (countyName && !state) throw new ScoreLocationError('County lookup requires a state', 400)
@@ -64,6 +69,17 @@ export async function resolveScoreLocation(params: URLSearchParams, getDatabase:
     if (zip && countyName) throw new ScoreLocationError('Choose either a ZIP or a county', 400)
 
     const database = getDatabase()
+    if (city && state) {
+        const place = await cityScoreInputs(city, state, database)
+        if (!place) throw new ScoreLocationError('No unique Census place found. Try its full Census name and state.', 404)
+        return {
+            data: place.data as RegionRow, type: 'city' as const, match: 'requested_region' as const,
+            name: place.name, address: place.name + ', ' + state.code,
+            lat: place.data.center_lat, lng: place.data.center_lng, centerDistance: 0,
+            boundary_year: place.boundary_year, zips: place.zips,
+            boundary: { name: place.name, geometry: place.geometry, bounds: place.bounds },
+        }
+    }
     let data: RegionRow
     let type: 'zip' | 'county' | 'state'
     let match: 'requested_region' | 'boundary'
@@ -104,7 +120,9 @@ export async function resolveScoreLocation(params: URLSearchParams, getDatabase:
             if (!response.ok) throw new ScoreLocationError('Address lookup is temporarily unavailable', 503)
             const geocoded = z.object({ features: z.array(z.object({
                 center: z.tuple([z.number().finite().min(-180).max(180), z.number().finite().min(-90).max(90)]),
-                place_name: z.string()
+                place_name: z.string(),
+                text: z.string().optional(),
+                context: z.array(z.object({ short_code: z.string().optional() })).optional()
             })) }).parse(await response.json())
             const feature = geocoded.features[0]
             if (!feature) throw new ScoreLocationError('Address not found', 404)

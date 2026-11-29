@@ -82,6 +82,8 @@ export const EVScoreResponseSchema = z.object({
   region: z.object({
     name: z.string(),
     type: z.string(),
+    boundary_year: z.number().optional(),
+    zips: z.array(z.object({ zip: z.string(), score: z.number().nullable() })).optional(),
     match: z.enum(['requested_region', 'boundary']),
     population: z.number().nullable(),
     distance: z.number()
