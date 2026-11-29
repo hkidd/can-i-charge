@@ -107,6 +107,8 @@ export async function GET(request: NextRequest) {
             breakdown,
             region: {
                 name: resolved.name,
+                boundary_year: resolved.boundary_year,
+                zips: resolved.zips,
                 type: regionType,
                 match: resolved.match,
                 population: regionData.population ?? null,
@@ -124,7 +126,11 @@ export async function GET(request: NextRequest) {
             'ev-score'
         )
 
-        return NextResponse.json(validatedResponse, {
+        const includeBoundary = request.nextUrl.searchParams.get('include') === 'boundary'
+        const body = includeBoundary && resolved.boundary
+            ? { ...validatedResponse, boundary: resolved.boundary }
+            : validatedResponse
+        return NextResponse.json(body, {
             headers: requestsRemaining === undefined ? {} : {
                 'X-RateLimit-Limit': '1000',
                 'X-RateLimit-Remaining': String(requestsRemaining)

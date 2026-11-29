@@ -89,3 +89,10 @@ it('returns a service error when the geocoding provider fails', async () => {
     await expect(resolveScoreLocation(new URLSearchParams({ address: 'Fixture address' }), () => database))
         .rejects.toMatchObject({ status: 503 })
 })
+
+it('does not fall back to a downtown ZIP when the requested city is unknown', async () => {
+    const { database, rpc } = fixtureDatabase({})
+    await expect(resolveScoreLocation(new URLSearchParams({ city: 'Unknown fixture city', state: 'ME' }), () => database))
+        .rejects.toMatchObject({ status: 404 })
+    expect(rpc).not.toHaveBeenCalled()
+})

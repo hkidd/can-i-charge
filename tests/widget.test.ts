@@ -86,7 +86,7 @@ it('explains absolute provision, escapes evidence text, and shows only the two t
     await window.CanICharge!.initWidget(element)
     expect(element.innerHTML).toContain('&lt;b&gt;Demand evidence&lt;/b&gt;')
     expect(element.innerHTML.match(/50\/50/g)).toHaveLength(2)
-    expect(element.innerHTML).toContain('Level 2 Target')
+    expect(element.innerHTML).toContain('Level 2 charging')
     expect(element.innerHTML).not.toContain('Charging Options')
     expect(element.innerHTML).not.toContain('Higher score than')
 })

@@ -26,7 +26,7 @@ export default function Header({
 
     const navLinks = [
         { href: '/methodology', label: 'How scores work', id: 'methodology' as const },
-        { href: '/coming-soon', label: 'API & widgets', id: 'launch' as const },
+        { href: '/api-widgets', label: 'API & widgets', id: 'launch' as const },
     ]
 
     const Logo = showAnimations ? motion.a : 'a'

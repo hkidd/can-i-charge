@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState, useCallback } from 'react'
 import mapboxgl from 'mapbox-gl'
 import 'mapbox-gl/dist/mapbox-gl.css'
-import AddressSearch from './AddressSearch'
+import AddressSearch, { type CityOutline } from './AddressSearch'
 import SupportBanner from './SupportBanner'
 import {
     cancelMapLoads,
@@ -115,6 +115,7 @@ export default function Map() {
                 }
             }
 
+            if (map.current.getLayer('selected-city-line')) map.current.moveLayer('selected-city-line')
             setLoading(false)
         } catch (error) {
             console.error('Failed to load map data:', error)
@@ -194,6 +195,30 @@ export default function Map() {
         return () => clearTimeout(timer)
     }, [chargerFilters, loadMapData])
 
+    const [cityOutlineName, setCityOutlineName] = useState('')
+    const outlineRequest = useRef(0)
+    const showCityOutline = (outline: CityOutline | null) => {
+        const current = map.current
+        const request = ++outlineRequest.current
+        if (!current) return
+        if (current.getLayer('selected-city-line')) current.removeLayer('selected-city-line')
+        if (current.getSource('selected-city')) current.removeSource('selected-city')
+        setCityOutlineName('')
+        if (!outline) return
+        const { geometry, bounds, name } = outline
+
+        function draw() {
+            if (!current || current !== map.current || request !== outlineRequest.current) return
+            current.addSource('selected-city', { type: 'geojson', data: { type: 'Feature', properties: {}, geometry } })
+            current.addLayer({ id: 'selected-city-line', type: 'line', source: 'selected-city',
+                paint: { 'line-color': '#fff', 'line-width': 3 } })
+            setCityOutlineName(name)
+            current.fitBounds(bounds, { padding: 55, duration: 700, maxZoom: 13 })
+        }
+        if (current.isStyleLoaded()) draw()
+        else current.once('idle', draw)
+    }
+
     const handleLocationSelect = (lng: number, lat: number) => {
         if (map.current) {
             map.current.flyTo({ center: [lng, lat], zoom: 12, duration: 2000 })
@@ -248,8 +273,12 @@ export default function Map() {
                     <div className='flex-1 max-w-md mx-auto'>
                         <div className='px-14 md:px-0'>
                             <AddressSearch
+                                onCityOutline={showCityOutline}
                                 onLocationSelect={handleLocationSelect}
                             />
+                            {cityOutlineName && <p className="mt-2 w-fit rounded bg-slate-950 px-3 py-1 text-xs text-white" role="status">
+                                ━ {cityOutlineName} · 2020 Census boundary
+                            </p>}
                         </div>
                     </div>
                 </div>
