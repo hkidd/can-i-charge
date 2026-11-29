@@ -18,7 +18,14 @@ const EXAMPLE_LOCATIONS = [
     '60601'
 ]
 
+export interface CityOutline {
+    name: string
+    geometry: GeoJSON.Polygon | GeoJSON.MultiPolygon
+    bounds: [number, number, number, number]
+}
+
 interface AddressSuggestion {
+    context?: { id: string; short_code?: string }[]
     place_name: string
     text: string
     center: [number, number]
@@ -27,6 +34,7 @@ interface AddressSuggestion {
 
 interface AddressSearchProps {
     onLocationSelect?: (lng: number, lat: number, address: string) => void
+    onCityOutline?: (outline: CityOutline | null) => void
     onScoreResult?: (data: EVScoreResponse) => void
     showButton?: boolean
     buttonText?: string
@@ -38,6 +46,7 @@ interface AddressSearchProps {
 
 export default function AddressSearch({
     onLocationSelect,
+    onCityOutline,
     onScoreResult,
     showButton = false,
     buttonText = 'Get Score',
@@ -120,22 +129,29 @@ export default function AddressSearch({
         setSuggestions([])
         setSearchQuery(address)
 
-        // Notify parent of location selection
-        onLocationSelect?.(lng, lat, address)
-
-        // Fetch EV score
+        onCityOutline?.(null)
+        const isCity = feature.place_type.includes('place')
+        if (!isCity) onLocationSelect?.(lng, lat, address)
         setLoading(true)
         try {
-            const response = await fetch(
-                `/api/ev-score?lat=${lat}&lng=${lng}&address=${encodeURIComponent(
-                    address
-                )}`, { signal: controller.signal }
-            )
-
+            const params = new URLSearchParams()
+            if (isCity) {
+                const state = feature.context?.find(part => part.id.startsWith('region.'))?.short_code
+                if (!state) throw new Error('City state unavailable')
+                params.set('city', feature.text)
+                params.set('state', state.replace(/^US-/i, ''))
+                if (onCityOutline) params.set('include', 'boundary')
+            } else {
+                params.set('lat', String(lat))
+                params.set('lng', String(lng))
+                params.set('address', address)
+            }
+            const response = await fetch('/api/ev-score?' + params, { signal: controller.signal })
             if (!response.ok) throw new Error('Failed to fetch score')
 
             const data = await response.json()
             if (controller.signal.aborted) return
+            if (data.boundary) onCityOutline?.(data.boundary)
             setScoreData(data)
 
             if (showScoreCardProp) {
@@ -216,7 +232,7 @@ export default function AddressSearch({
 
                     <input
                         type='text'
-                        aria-label='Search address or ZIP code'
+                        aria-label='Search city, address or ZIP code'
                         value={searchQuery}
                         onChange={(e) => {
                             setSearchQuery(e.target.value)
@@ -233,7 +249,7 @@ export default function AddressSearch({
                                 }
                             }, 200)
                         }}
-                        placeholder={showAnimatedPlaceholder ? '' : 'Search address or ZIP code...'}
+                        placeholder={showAnimatedPlaceholder ? '' : 'Search city, address or ZIP code...'}
                         className={`
                             w-full py-4
                             bg-black/60 backdrop-blur-xl
@@ -284,6 +300,7 @@ export default function AddressSearch({
                                 scoreRequest.current?.abort()
                                 setLoading(false)
                                 setError('')
+                                onCityOutline?.(null)
                                 setSearchQuery('')
                                 setSuggestions([])
                             }}
