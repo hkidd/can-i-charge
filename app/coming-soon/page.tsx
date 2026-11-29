@@ -19,11 +19,10 @@ export default function ComingSoonPage() {
                         <Zap className='h-7 w-7 text-white' />
                     </div>
                     <h1 className='max-w-2xl text-4xl md:text-6xl font-bold tracking-tight leading-tight text-white'>
-                        API and widgets are coming soon
+                        API and widget access
                     </h1>
                     <p className='mt-6 max-w-2xl text-lg md:text-xl leading-relaxed text-slate-300'>
-                        We’re developing embeddable readiness scores and API access for other
-                        websites and apps. Integrations are not open for signup yet.
+                        Try a live widget and an API request while we work out pricing and signup.
                     </p>
                     <div className='mt-10 border-t border-white/15 pt-8'>
                         <h2 className='text-xl font-semibold text-white'>The free map is ready to explore</h2>
@@ -33,7 +32,7 @@ export default function ComingSoonPage() {
                         </p>
                         <div className='mt-6 flex flex-col sm:flex-row items-start gap-4'>
                             <Button href='/explore'>Explore the map</Button>
-                            <Button href='/methodology' variant='secondary'>How scores work</Button>
+                            <Button href='/api-widgets' variant='secondary'>See widget and API examples</Button>
                         </div>
                     </div>
                 </div>

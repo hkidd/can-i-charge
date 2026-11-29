@@ -493,15 +493,13 @@ export default function LandingPage() {
                                     EV readiness on your website
                                 </h2>
                                 <p className='text-xl text-slate-300 mb-6 leading-relaxed'>
-                                    Embeddable scores and API access are in development.
-                                    The free map is available now; integrations are coming later.
+                                    Show a local charging score on your website. Try the live widget and see the HTML you would use to embed it.
                                 </p>
                                 <p className='text-slate-300 mb-8 leading-relaxed'>
-                                    This illustrative preview shows how a location score could
-                                    appear on your site. It is not a live location result.
+                                    The examples page also shows how to look up a score directly from your app.
                                 </p>
-                                <Button href='/coming-soon' variant='primary'>
-                                    About API &amp; widgets
+                                <Button href='/api-widgets' variant='primary'>
+                                    Try the widget and API
                                 </Button>
                             </AnimatedSection>
                             {/* Widget Preview */}
@@ -588,10 +586,10 @@ export default function LandingPage() {
                                     </li>
                                     <li>
                                         <a
-                                            href='/coming-soon'
+                                            href='/api-widgets'
                                             className='text-gray-600 hover:text-gray-900 transition-colors'
                                         >
-                                            API &amp; widgets · coming soon
+                                            API &amp; widget examples
                                         </a>
                                     </li>
 
