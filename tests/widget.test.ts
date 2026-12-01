@@ -16,7 +16,7 @@ it('renders returned names and locations as text and restricts custom colors', a
     runInNewContext(readFileSync(new URL('../public/widget.js', import.meta.url), 'utf8'), {
         window, document: { readyState: 'loading', addEventListener() {} }, URLSearchParams, fetch
     })
-    const element = {
+    const element = { querySelector: () => ({}),
         dataset: { zip: '80000', theme: 'custom', primaryColor: 'invalid-color', backgroundColor: '#123456' },
         innerHTML: ''
     }
@@ -47,7 +47,7 @@ it('uses the embedding script origin and sends configured credentials in a heade
         window, URL, URLSearchParams, fetch,
         document: { currentScript: { src: 'https://preview.invalid/widget.js' }, readyState: 'loading', addEventListener() {} }
     })
-    await window.CanICharge!.initWidget({ dataset: { zip: '07001', apiKey: 'fixture-key' }, innerHTML: '' })
+    await window.CanICharge!.initWidget({ querySelector: () => ({}), dataset: { zip: '07001', apiKey: 'fixture-key' }, innerHTML: '' })
     expect(fetch).toHaveBeenCalledWith('https://preview.invalid/api/ev-score?zip=07001', {
         headers: { Authorization: 'Bearer fixture-key' }
     })
@@ -66,7 +66,7 @@ it('renders an unrated result without a numeric score, percentile, or fabricated
         window, document: { readyState: 'loading', addEventListener() {} }, URLSearchParams,
         fetch: async () => ({ ok: true, json: async () => data })
     })
-    const element = { dataset: { zip: '80000', showBreakdown: 'true' }, innerHTML: '' }
+    const element = { querySelector: () => ({}), dataset: { zip: '80000', showBreakdown: 'true' }, innerHTML: '' }
     await window.CanICharge!.initWidget(element)
     expect(element.innerHTML).toContain('Unrated')
     expect(element.innerHTML).toContain('Estimated public charging provision.')
@@ -82,9 +82,13 @@ it('explains absolute provision, escapes evidence text, and shows only the two t
     const window={location:{hostname:'fixture.invalid'}} as {location:{hostname:string},CanICharge?:{initWidget(element:unknown):Promise<void>}}
     const data={...result,evidence:{...result.evidence,summary:'<b>Demand evidence</b>',limitations:'<b>Model assumptions</b>'},grade:'A+',percentile:null,location:'Fixture',nearest_charger_miles:null,chargers:{within_5_miles:0,dcfast_within_5_miles:0,nearest:null}}
     runInNewContext(readFileSync(new URL('../public/widget.js',import.meta.url),'utf8'),{window,document:{readyState:'loading',addEventListener(){}},URLSearchParams,fetch:async()=>({ok:true,json:async()=>data})})
-    const element={dataset:{zip:'80000',showBreakdown:'true'},innerHTML:''}
+    const element={querySelector: () => ({}),dataset:{zip:'80000',showBreakdown:'true'},innerHTML:''}
     await window.CanICharge!.initWidget(element)
-    expect(element.innerHTML).toContain('&lt;b&gt;Demand evidence&lt;/b&gt;')
+    expect(element.innerHTML).toContain('Estimated demand')
+    const [face, details] = element.innerHTML.split('About this score')
+    expect(face).toContain('Excellent')
+    expect(face).not.toContain('/50')
+    expect(details).toContain('reported ports against a target')
     expect(element.innerHTML.match(/50\/50/g)).toHaveLength(2)
     expect(element.innerHTML).toContain('Level 2 charging')
     expect(element.innerHTML).not.toContain('Charging Options')

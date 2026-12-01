@@ -1,7 +1,8 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import { getScoreColor, getScoreLabel } from '@/lib/map-utils'
+import ScoreExplanation from './ScoreExplanation'
+import { readinessBand, unratedColor } from '@/lib/readiness-palette'
 import type { ReadinessEvidence } from '@/lib/charging-demand'
 import type { ScoreDataQuality } from '@/lib/regional-score'
 
@@ -58,17 +59,19 @@ export interface WidgetConfig {
     demoData?: ScoreData
 }
 
+const dialArc = 'M19.6 78.4 A43 43 0 1 1 80.4 78.4'
+
 const DEFAULT_CONFIG: Partial<WidgetConfig> = {
-    theme: 'light',
+    theme: 'dark',
     size: 'standard',
     showBranding: true,
     showBreakdown: false,
-    borderRadius: 16,
-    primaryColor: '#10b981',
+    borderRadius: 8,
 }
 
 export default function EVScoreWidget(props: WidgetConfig) {
     const config = { ...DEFAULT_CONFIG, ...props }
+    const [showExplanation, setShowExplanation] = useState(false)
     const [fetchedData, setData] = useState<ScoreData | null>(null)
     const [isLoading, setLoading] = useState(true)
     const [error, setError] = useState<string | null>(null)
@@ -124,54 +127,21 @@ export default function EVScoreWidget(props: WidgetConfig) {
         return () => controller.abort()
     }, [address, zip, county, state, lat, lng, demoData, apiKey])
 
-    // Theme styles
-    const getThemeStyles = () => {
-        if (config.theme === 'custom') {
-            return {
-                background: config.backgroundColor || '#ffffff',
-                color: config.textColor || '#1f2937',
-                primary: config.primaryColor || '#10b981',
-                muted: 'rgba(0,0,0,0.5)',
-                border: 'rgba(0,0,0,0.1)',
-                isGlass: false,
-            }
-        }
-        if (config.theme === 'glass') {
-            return {
-                background: 'rgba(255, 255, 255, 0.03)',
-                color: '#ecfdf5',
-                primary: '#10b981',
-                muted: 'rgba(255,255,255,0.5)',
-                border: 'rgba(255,255,255,0.08)',
-                isGlass: true,
-            }
-        }
-        if (config.theme === 'dark') {
-            return {
-                background: '#09090b',
-                color: '#ecfdf5',
-                primary: config.primaryColor || '#10b981',
-                muted: 'rgba(255,255,255,0.5)',
-                border: 'rgba(255,255,255,0.1)',
-                isGlass: false,
-            }
-        }
-        return {
-            background: '#ffffff',
-            color: '#1f2937',
-            primary: config.primaryColor || '#10b981',
-            muted: 'rgba(0,0,0,0.5)',
-            border: 'rgba(0,0,0,0.1)',
-            isGlass: false,
-        }
+    const dark = config.theme === 'dark' || config.theme === 'glass'
+    const custom = config.theme === 'custom'
+    const theme = {
+        background: custom && config.backgroundColor || (dark ? '#172320' : '#f6f5ef'),
+        color: custom && config.textColor || (dark ? '#f6f5ef' : '#172320'),
+        primary: config.primaryColor || (dark ? '#ffca7f' : '#78501c'),
+        border: dark ? '#516159' : '#bac3b9',
     }
-
-    const theme = getThemeStyles()
-
+    const band = readinessBand(data?.score ?? null)
     const compact = config.size === 'compact'
+    const reading = !compact && showExplanation
     return (
         <div style={{
             width: compact ? 270 : config.size === 'detailed' ? 340 : 320,
+            height: compact ? 150 : 310, display: 'flex', flexDirection: 'column', overflow: 'hidden',
             maxWidth: '100%', boxSizing: 'border-box', overflowWrap: 'anywhere',
             padding: compact ? 12 : 18, background: theme.background, color: theme.color,
             borderRadius: config.borderRadius, border: `1px solid ${theme.border}`,
@@ -179,35 +149,64 @@ export default function EVScoreWidget(props: WidgetConfig) {
         }}>
             {loading ? 'Loading score…' : error ? <p role="alert">{error}</p> : data && (
                 <>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-                        <strong style={{ background: getScoreColor(data.score), color: 'white', padding: 10, borderRadius: 10, fontSize: 26 }}>
-                            {data.score ?? '—'}{data.score !== null && <small style={{ fontSize: 11 }}>/100</small>}
-                        </strong>
-                        <div>
-                            <div>EV Readiness</div>
-                            <strong style={{ fontSize: 18 }}>{getScoreLabel(data.score)}</strong>
-                            <div>{data.location}</div>
-                        </div>
-                    </div>
-                    {data.data_quality?.message && <p role="note">{data.data_quality.message}</p>}
-                    {!compact && config.showBreakdown && data.breakdown && [
-                        { label: 'Level 2 charging', points: data.breakdown.nearby_chargers },
-                        { label: 'Fast charging', points: data.breakdown.fast_charging },
-                    ].map(({ label, points }) => (
-                        <div key={label} style={{ marginTop: 10 }}>
-                            <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                                {label}<strong>{points}/50</strong>
+                    <div hidden={reading} style={{ minHeight: 0, flex: 1, overflow: 'auto' }}>
+                        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 9 }}>
+                            <div style={{ minWidth: 0 }}>
+                                <div style={{ font: '600 10px/1.4 ui-monospace,monospace', letterSpacing: '.1em' }}>EV READINESS</div>
+                                <strong style={{ display: 'block', margin: '5px 0 7px', fontSize: compact ? 19 : 23, lineHeight: 1.12, letterSpacing: '-.035em' }}>{data.location}</strong>
+                                <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontWeight: 600 }}>
+                                    <i aria-hidden="true" style={{ width: 8, height: 8, borderRadius: '50%', background: band?.color ?? unratedColor, border: '1px solid #17232055' }}/>
+                                    {band?.label ?? 'Unrated'}
+                                </span>
                             </div>
-                            <progress aria-label={label} value={points} max={50} style={{ width: '100%', height: 6 }} />
+                            <div style={{ position: 'relative', flex: '0 1 ' + (compact ? 94 : 110) + 'px', minWidth: 68, aspectRatio: '100/90' }}>
+                                <svg aria-hidden="true" viewBox="0 0 100 90" width="100%" height="100%" style={{ position: 'absolute', inset: 0 }}>
+                                    <path d={dialArc} fill="none" stroke="currentColor" opacity=".22" strokeWidth="6"/>
+                                    {data.score !== null && data.score > 0 && <path d={dialArc} fill="none" stroke={theme.primary} strokeWidth="6"
+                                        pathLength="100" strokeDasharray={Math.min(100, data.score) + ' 100'}/>}
+                                    <path d="M25.25 72.75 A35 35 0 1 1 74.75 72.75" pathLength="100" fill="none" stroke="currentColor" opacity=".55" strokeWidth="2" strokeDasharray=".6 4.4"/>
+                                </svg>
+                                <div style={{ position: 'absolute', inset: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', paddingTop: 6, lineHeight: 1 }}>
+                                    <strong style={{ fontSize: compact ? 29 : 35, letterSpacing: '-.065em', fontVariantNumeric: 'tabular-nums' }}>{data.score ?? '—'}</strong>
+                                    {data.score !== null && <small style={{ font: '10px/1.3 ui-monospace,monospace' }}>/ 100</small>}
+                                </div>
+                            </div>
                         </div>
-                    ))}
-                    {!compact && <details style={{ marginTop: 14 }}>
-                        <summary style={{ cursor: 'pointer' }}>About this score</summary>
-                        <p>{data.evidence?.summary ?? data.message}</p>
+                        {data.data_quality?.message && <p role="note">{data.data_quality.message}</p>}
+                        {!compact && config.showBreakdown && data.breakdown && [
+                            { label: 'Level 2 charging', points: data.breakdown.nearby_chargers },
+                            { label: 'Fast charging', points: data.breakdown.fast_charging },
+                        ].map(({ label, points }) => (
+                            <div key={label} style={{ marginTop: 10 }}>
+                                <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+                                    {label}<strong>{readinessBand(points * 2)?.label ?? 'Unrated'}</strong>
+                                </div>
+
+                            </div>
+                        ))}
+                    </div>
+                    {!compact && <button type="button" aria-expanded={reading}
+                        style={{ alignSelf: 'flex-start', flexShrink: 0, padding: '6px 2px', color: theme.primary, fontWeight: 600 }}
+                        onClick={event => {
+                            setShowExplanation(!reading)
+                            event.currentTarget.focus({ preventScroll: true })
+                        }}>
+                        {reading ? '← Back to score' : 'About this score'}
+                    </button>}
+                    {reading && <section aria-label={`Score explanation for ${data.location}`} tabIndex={0}
+                        style={{ minHeight: 0, flex: 1, overflow: 'auto', overscrollBehavior: 'contain' }}>
+                        <strong>{data.location}</strong>
+                        {data.evidence ? <ScoreExplanation evidence={data.evidence}/> : <p>{data.message}</p>}
+                        {data.breakdown && <div>
+                            <strong>Rating ranges</strong>
+                            <ul style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', listStyle: 'none', padding: 0 }}>
+                                {['Poor · 0–19', 'Fair · 20–29', 'Good · 30–39', 'Excellent · 40–50'].map(range => <li key={range}>{range}</li>)}
+                            </ul>
+                        </div>}
                         {data.region?.match === 'boundary' && <p>{data.chargers.within_5_miles} stations within 5 miles of this location.</p>}
                         <a href="/methodology">How scores work</a>
-                    </details>}
-                    {config.showBranding && <a href="https://www.canicharge.com" style={{ display: 'inline-block', marginTop: 10, fontSize: 11 }}>Can I Charge?</a>}
+                    </section>}
+                    {config.showBranding && <a href="https://www.canicharge.com" style={{ display: 'block', borderTop: '1px solid ' + theme.border, paddingTop: 8, marginTop: 12, fontSize: 12 }}>Can I Charge?</a>}
                 </>
             )}
         </div>

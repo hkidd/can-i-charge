@@ -2,9 +2,14 @@
 @import 'mapbox-gl/dist/mapbox-gl.css';
 
 :root {
-    /* Electric Future Palette - Tech startup aesthetic */
-    --background: #030712; /* Rich gray-950 with cool undertones */
-    --foreground: #f1f5f9; /* Slate-100 for crisp text */
+    --brand-graphite: #172320;
+    --brand-panel: #24332d;
+    --brand-paper: #f6f5ef;
+    --brand-amber: #ffca7f;
+    --brand-rule: #516159;
+    --brand-muted: #c3cec5;
+    --background: #172320;
+    --foreground: #f6f5ef;
 
     /* Primary Brand Colors */
     --electric-blue: #2563eb; /* Primary - Blue-600 matching landing page */
@@ -21,13 +26,16 @@
     --neon-blue: #3b82f6; /* Electric Blue (Port Weighting) */
 
     /* Glass UI Variables - adjusted for new background */
-    --glass-bg: rgba(15, 23, 42, 0.7);
+    --glass-bg: rgba(27, 40, 36, 0.94);
     --glass-border: rgba(255, 255, 255, 0.1);
     --glass-shine: rgba(255, 255, 255, 0.04);
 }
 
 /* Define Tailwind Theme hooks */
 @theme inline {
+    --color-brand-accent: var(--brand-amber);
+    --color-brand-ink: var(--brand-graphite);
+    --color-brand-panel: var(--brand-panel);
     --color-background: var(--background);
     --color-foreground: var(--foreground);
     --color-electric-blue: var(--electric-blue);
@@ -164,3 +172,44 @@ body {
 .mapboxgl-popup.charger-station-popup.no-tip .mapboxgl-popup-tip {
     display: none !important;
 }
+
+/* Product surfaces and navigation */
+.site-header {position:fixed;top:0;inset-inline:0;z-index:50;background:var(--brand-graphite);color:var(--brand-paper);border-bottom:1px solid var(--brand-rule)}
+.landing .site-header {position:sticky}
+.site-header nav {width:min(1180px,calc(100% - 64px));height:64px;margin:auto;display:flex;align-items:center;justify-content:space-between;gap:20px}
+.site-brand,.site-action {display:inline-flex;align-items:center;gap:7px}
+.site-brand {font-size:19px;font-weight:660;letter-spacing:-.05em}
+.site-brand svg {color:var(--brand-amber)}
+.site-links {display:flex;gap:28px}
+.site-header :is(a,summary) {font-weight:550;text-decoration:none}
+.site-links a,.site-action,.site-menu {font-size:14px}
+.site-links a,.site-menu a {padding:10px 0;color:var(--brand-muted)}
+.site-header a:hover,.site-header [aria-current="page"] {color:var(--brand-amber)}
+.site-action {border:1px solid #77837c;padding:8px 13px;border-radius:5px}
+.site-menu {position:relative;margin-left:auto;display:none}
+.site-menu summary {padding:10px 0;cursor:pointer}
+.site-menu div {position:absolute;right:0;top:100%;min-width:155px;background:var(--brand-panel);border:1px solid var(--brand-rule);border-radius:5px;box-shadow:0 8px 14px #0003}
+.site-menu a {display:block;padding:10px 14px}
+.brand-page {background:var(--brand-graphite);color:var(--brand-paper);height:100dvh}
+.brand-page h1,.guide-page h1 {letter-spacing:-.055em;font-weight:620;line-height:1.05}
+.brand-page h2,.guide-page h2 {letter-spacing:-.03em}
+.guide-page {height:100dvh;background:var(--brand-paper);color:var(--brand-graphite)}
+.guide-page main {color:inherit}
+.guide-page h2 {padding-top:1.5rem;border-top:1px solid #ccd2c6}
+.guide-page main a {color:#415c46}
+:is(.site-header,.brand-page,.guide-page,.mobile-safe-container) :is(a,summary,select,input,textarea,button):focus-visible {outline:2px solid var(--brand-amber);outline-offset:3px}
+.guide-page main a:focus-visible {outline-color:#415c46}
+@media(max-width:800px){
+    .site-links {display:none}
+    .site-menu {display:block}
+    .site-header nav {width:calc(100% - 28px);gap:12px}
+    .site-brand {font-size:17px}
+}
+
+.score-explanation {margin:12px 0;font-size:13px;line-height:1.5}
+.score-explanation dt {font-weight:650;margin-top:10px}
+.score-explanation dd {margin:2px 0 0}
+
+.form-select { position: relative; display: block; min-width: 0; }
+.form-select select { display: block; width: 100%; appearance: none; padding-inline: 12px 40px; }
+.form-select > svg { position: absolute; inset-inline-end: 12px; top: 50%; transform: translateY(-50%); pointer-events: none; }

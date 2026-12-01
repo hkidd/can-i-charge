@@ -1,3 +1,4 @@
+import { readinessBand } from './readiness-palette'
 import { selectedSiteCount } from './station-filters'
 import { calculateRegionalScore, getScoreDataQuality, selectScoreInputs, type ScoreFilters, type ScoreInputs } from './regional-score'
 
@@ -108,9 +109,5 @@ export function getScoreColor(score: number | null): string {
 }
 
 export function getScoreLabel(score: number | null): string {
-    if (score === null) return 'Unrated'
-    if (score >= 80) return 'Excellent'
-    if (score >= 60) return 'Good'
-    if (score >= 40) return 'Fair'
-    return 'Poor'
+    return readinessBand(score)?.label ?? 'Unrated'
 }

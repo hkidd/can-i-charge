@@ -34,8 +34,8 @@ export default function PricingPage() {
     }
 
     return (
-        <div className='scrollable-page bg-[#030712]'>
-            <Header currentPage='pricing' theme='dark' />
+        <div className='scrollable-page brand-page'>
+            <Header currentPage='pricing' />
 
             <main className='relative pt-28 pb-20 px-6'>
                 <div className='max-w-5xl mx-auto'>
@@ -48,7 +48,7 @@ export default function PricingPage() {
                     >
                         <h1 className='text-5xl md:text-6xl font-bold text-white mb-6'>
                             Choose your{' '}
-                            <span className='text-blue-500'>plan</span>
+                            <span className='text-brand-accent'>plan</span>
                         </h1>
                         <p className='text-xl text-white/50 max-w-2xl mx-auto'>
                             Explore for free, or unlock the full API and widget
@@ -73,7 +73,7 @@ export default function PricingPage() {
                         <button
                             onClick={() => setIsAnnual(!isAnnual)}
                             className={`relative w-14 h-7 rounded-full transition-colors ${
-                                isAnnual ? 'bg-blue-600' : 'bg-white/20'
+                                isAnnual ? 'bg-brand-accent' : 'bg-white/20'
                             }`}
                         >
                             <motion.div
@@ -168,21 +168,21 @@ export default function PricingPage() {
 
                         {/* Pro Tier */}
                         <motion.div
-                            className='relative p-8 rounded-3xl bg-gradient-to-br from-blue-500/20 via-blue-500/5 to-transparent border border-blue-500/30 shadow-[0_0_60px_-15px_rgba(59,130,246,0.3)]'
+                            className='relative p-8 rounded-3xl bg-gradient-to-br from-brand-accent/20 via-brand-accent/5 to-transparent border border-brand-accent/30 shadow-[0_0_60px_-15px_rgba(255,202,127,0.3)]'
                             initial={{ opacity: 0, x: 20 }}
                             animate={{ opacity: 1, x: 0 }}
                             transition={{ delay: 0.5 }}
                         >
                             {/* Popular Badge */}
                             <div className='absolute -top-3 left-1/2 -translate-x-1/2'>
-                                <div className='px-4 py-1 rounded-full bg-blue-500 text-white text-xs font-semibold'>
+                                <div className='px-4 py-1 rounded-full bg-brand-accent text-brand-ink text-xs font-semibold'>
                                     Most Popular
                                 </div>
                             </div>
 
                             <div className='mb-8'>
-                                <div className='w-12 h-12 rounded-2xl bg-gradient-to-br from-blue-400 to-blue-600 flex items-center justify-center mb-4 shadow-lg shadow-blue-500/25'>
-                                    <Zap className='w-6 h-6 text-white' />
+                                <div className='w-12 h-12 rounded-2xl bg-brand-accent flex items-center justify-center mb-4 shadow-lg shadow-brand-accent/25'>
+                                    <Zap className='w-6 h-6 text-brand-ink' />
                                 </div>
                                 <h2 className='text-2xl font-bold text-white mb-2'>
                                     Pro
@@ -210,7 +210,7 @@ export default function PricingPage() {
 
                             <button
                                 onClick={handleCheckout}
-                                className='block w-full py-3 px-6 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-semibold text-center transition-all hover:shadow-lg hover:shadow-blue-500/25 mb-8'
+                                className='block w-full py-3 px-6 rounded-xl bg-brand-accent hover:bg-amber-200 text-brand-ink font-semibold text-center transition-all hover:shadow-lg hover:shadow-brand-accent/25 mb-8'
                             >
                                 Get Started
                             </button>

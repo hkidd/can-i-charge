@@ -1,3 +1,4 @@
+import { readinessBands, unratedColor } from './readiness-palette'
 import { escapeHtml } from './html'
 import { stationCapacity } from './station-filters'
 import type { Station } from './station-model'
@@ -36,13 +37,25 @@ interface ChargerPoint {
     max_power_kw?: number
 }
 
-interface MapRegion extends ScoreInputs {
+export interface MapRegion extends ScoreInputs {
     state_name?: string
     county_name?: string
     zip_code?: string
     state?: string
     geometry?: Geometry
 }
+export type RegionLevel = 'State' | 'County' | 'ZIP'
+export interface LoadedRegions {
+    level: RegionLevel
+    features: Feature[]
+    rows: MapRegion[]
+}
+export function regionKey(region: MapRegion) {
+    if (region.zip_code) return 'zip:' + region.zip_code
+    if (region.county_name) return 'county:' + region.state + ':' + region.county_name
+    return 'state:' + region.state_name
+}
+
 type FilteredRegion = MapRegion & { score: number | null; filtered_charger_count: number | null; data_quality: ScoreDataQuality; traffic_message: string | null; model_message: string }
 const mapsWithPointHandlers = new WeakSet<mapboxgl.Map>()
 interface MapLoad { controller: AbortController }
@@ -79,23 +92,11 @@ const applyThemeColors = (map: mapboxgl.Map, opportunityMode: boolean = false) =
                 -1, '#64748b', 0, '#059669', 35, '#10b981', 50, '#f59e0b', 75, '#ef4444', 100, '#b91c1c'
             ])
         } else {
-            // Normal mode: Purple to Emerald (high contrast)
+            const [poor, fair, good, excellent] = readinessBands
             map.setPaintProperty('region-fills', 'fill-color', [
-                'interpolate',
-                ['linear'],
-                ['number', ['get', 'score'], -1],
-                -1,
-                '#64748b',
-                0,
-                '#581c87', // Purple-800
-                35,
-                '#6d28d9', // Violet-700
-                50,
-                '#2563eb', // Blue-600
-                75,
-                '#0891b2', // Cyan-600
-                100,
-                '#059669' // Emerald-600
+                'step', ['number', ['get', 'score'], -1], unratedColor,
+                poor.minimum, poor.color, fair.minimum, fair.color,
+                good.minimum, good.color, excellent.minimum, excellent.color
             ])
         }
 
@@ -118,20 +119,7 @@ const applyThemeColors = (map: mapboxgl.Map, opportunityMode: boolean = false) =
                 -1, '#64748b', 0, '#10b981', 50, '#f59e0b', 100, '#ef4444'
             ])
         } else {
-            // Normal mode borders
-            map.setPaintProperty('region-borders', 'line-color', [
-                'interpolate',
-                ['linear'],
-                ['number', ['get', 'score'], -1],
-                -1,
-                '#64748b',
-                0,
-                '#a855f7', // Purple-500
-                50,
-                '#22d3ee', // Cyan-400
-                100,
-                '#34d399' // Emerald-400
-            ])
+            map.setPaintProperty('region-borders', 'line-color', '#e6e8db')
         }
         map.setPaintProperty('region-borders', 'line-opacity', 0.5)
     }
@@ -140,9 +128,8 @@ const applyThemeColors = (map: mapboxgl.Map, opportunityMode: boolean = false) =
 export async function loadStatePolygons(
     map: mapboxgl.Map,
     filters: ScoreFilters,
-    setupInteractions: (type: string) => void,
     onError?: (error: Error) => void
-) {
+): Promise<LoadedRegions | undefined> {
     const request = beginLoad(regionLoads, map)
     try {
         const topoResponse = await fetch(
@@ -172,6 +159,7 @@ export async function loadStatePolygons(
                     filtered_charger_count:
                         stateData?.filtered_charger_count ?? null,
                     population: stateData?.population || 0,
+                    region_key: regionKey({ state_name: stateName }),
                     state_name: stateName,
                     model_message: stateData?.model_message ?? null,
                     traffic_message: stateData?.traffic_message ?? null,
@@ -198,12 +186,12 @@ export async function loadStatePolygons(
             })
 
             createPolygonLayers(map)
-            createTextLabels(map, 4)
-            setupInteractions('polygon')
+            createTextLabels(map)
         }
 
         // APPLY THEME OVERRIDE
         applyThemeColors(map, filters.opportunityMode)
+        return { level: 'State', features: geojson.features, rows: scoreData.data }
     } catch (error) {
         if (request.controller.signal.aborted) return
         console.error('Failed to load state polygons:', error)
@@ -215,9 +203,8 @@ export async function loadStatePolygons(
 export async function loadCountyPolygons(
     map: mapboxgl.Map,
     filters: ScoreFilters,
-    setupInteractions: (type: string) => void,
     onError?: (error: Error) => void
-) {
+): Promise<LoadedRegions | undefined> {
     const request = beginLoad(regionLoads, map)
     try {
         const topoResponse = await fetch(
@@ -276,6 +263,7 @@ export async function loadCountyPolygons(
                     filtered_charger_count:
                         countyData?.filtered_charger_count ?? null,
                     population: countyData?.population || 0,
+                    region_key: regionKey({ county_name: countyName, state: stateCode ?? undefined }),
                     county_name: countyName,
                     state: stateCode,
                     model_message: countyData?.model_message ?? null,
@@ -303,12 +291,12 @@ export async function loadCountyPolygons(
             })
 
             createPolygonLayers(map)
-            createTextLabels(map, Math.round(map.getZoom()))
-            setupInteractions('polygon')
+            createTextLabels(map)
         }
 
         // APPLY THEME OVERRIDE
         applyThemeColors(map, filters.opportunityMode)
+        return { level: 'County', features: geojson.features, rows: scoreData.data }
     } catch (error) {
         if (request.controller.signal.aborted) return
         console.error('Failed to load county polygons:', error)
@@ -659,9 +647,8 @@ export async function loadChargerPoints(map: mapboxgl.Map, filters: ScoreFilters
 export async function loadZipPolygons(
     map: mapboxgl.Map,
     filters: ScoreFilters,
-    setupInteractions: (type: string) => void,
     onError?: (error: Error) => void
-) {
+): Promise<LoadedRegions | undefined> {
     const request = beginLoad(regionLoads, map)
     try {
         console.log('Loading zip-level data with geometries from database...')
@@ -683,11 +670,9 @@ export async function loadZipPolygons(
         const scoreData = await fetchMapData(apiUrl, request.controller.signal)
 
         if (!scoreData || !scoreData.data) {
-            await loadCountyPolygons(map, filters, setupInteractions)
-            return
+            return loadCountyPolygons(map, filters, onError)
         }
 
-        if (scoreData.data.length === 0) return
 
         const filteredData = applyFiltersToData(scoreData.data, filters)
 
@@ -697,6 +682,7 @@ export async function loadZipPolygons(
                 type: 'Feature', id: index, geometry: zip.geometry,
                 properties: {
                     score: zip.score ?? null,
+                    region_key: regionKey(zip),
                     zip_code: zip.zip_code,
                     state: zip.state,
                     charger_count: zip.charger_count ?? 0,
@@ -710,7 +696,6 @@ export async function loadZipPolygons(
             }]
         })
 
-        if (features.length === 0) return
 
         const geojson: FeatureCollection = { type: 'FeatureCollection', features }
 
@@ -729,12 +714,12 @@ export async function loadZipPolygons(
             })
 
             createPolygonLayers(map)
-            createTextLabels(map, Math.round(map.getZoom()))
-            setupInteractions('polygon')
+            createTextLabels(map)
         }
 
         // APPLY THEME OVERRIDE
         applyThemeColors(map, filters.opportunityMode)
+        return { level: 'ZIP', features: geojson.features, rows: scoreData.data }
     } catch (error) {
         if (request.controller.signal.aborted) return
         console.error('❌ Failed to load zip polygons:', error)

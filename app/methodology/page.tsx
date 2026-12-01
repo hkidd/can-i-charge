@@ -1,7 +1,6 @@
-import Link from 'next/link'
+import Header from '@/components/Header'
 export default function Methodology() {
-    return <main className='max-w-3xl mx-auto px-6 py-24 text-foreground space-y-6 [&_p]:whitespace-pre-wrap [&_p]:indent-4 [&_p]:leading-relaxed'>
-        <Link href='/' className='text-blue-400'>← Can I Charge?</Link>
+    return <div className="scrollable-page guide-page"><Header currentPage="methodology"/><main className='max-w-3xl mx-auto px-6 py-24 text-foreground space-y-6 [&_p]:whitespace-pre-wrap [&_p]:indent-4 [&_p]:leading-relaxed'>
         <h1 className='text-4xl font-bold'>How scores work</h1>
         <p>Does this area have enough public charging for the people who live here and the drivers passing through?  Our readiness score runs from 0 to 100.  A higher score means the area comes closer to meeting both of its charging targets.</p>
         <h2 className='text-2xl font-bold'>What goes into the 100 points?</h2>
@@ -24,5 +23,5 @@ export default function Methodology() {
             <a className='block underline' href='https://driveelectric.gov/files/2030-charging-network.pdf'>NREL national charging-network study</a>
             <a className='block underline' href='https://gaftp.epa.gov/Air/nei/2023/doc/TSD/calculation-of-emissions.html'>EPA traffic methodology</a>
         </div>
-    </main>
+    </main></div>
 }

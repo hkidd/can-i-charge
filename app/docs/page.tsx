@@ -63,25 +63,18 @@ const endpoints: Endpoint[] = [
             }
         ],
         example: {
-            request: '/api/ev-score?address=Austin,TX',
+            request: 'curl "https://www.canicharge.com/api/ev-score?state=WV"',
             response: `{
   "success": true,
-  "score": 78,
-  "grade": "B+",
-  "percentile": 82,
-  "location": "Austin, TX",
-  "message": "Good news! Austin, TX has solid EV charging options.",
+  "score": 82,
+  "grade": "A-",
+  "percentile": null,
+  "location": "West Virginia",
   "breakdown": {
-    "nearby_chargers": 32,
-    "fast_charging": 15,
-    "network_diversity": 21,
-    "charging_density": 10
-  },
-  "chargers": {
-    "within_1_mile": 5,
-    "within_5_miles": 47,
-    "dcfast_count": 12,
-    "total": 89
+    "nearby_chargers": 50,
+    "fast_charging": 32,
+    "network_diversity": 0,
+    "charging_density": 0
   }
 }`
         }
@@ -116,8 +109,8 @@ export default function DocsPage() {
     const [activeEndpoint, setActiveEndpoint] = useState(0)
 
     return (
-        <div className='scrollable-page bg-[#030712]'>
-            <Header currentPage='docs' theme='dark' />
+        <div className='scrollable-page brand-page'>
+            <Header currentPage='docs' />
 
             <main className='pt-24 pb-16 px-6'>
                 <div className='max-w-6xl mx-auto'>
@@ -134,24 +127,12 @@ export default function DocsPage() {
                     </div>
 
                     {/* Rate Limits */}
-                    <section className='mb-12 p-6 rounded-2xl bg-blue-500/10 border border-blue-500/20'>
+                    <section className='mb-12 p-6 rounded-2xl bg-brand-accent/10 border border-brand-accent/20'>
                         <h2 className='text-lg font-semibold text-white mb-2'>
                             Rate Limits
                         </h2>
                         <p className='text-white/60'>
-                            The API is rate-limited to{' '}
-                            <span className='text-blue-400 font-mono'>
-                                30 requests per minute
-                            </span>{' '}
-                            per IP address. For higher limits or commercial use,
-                            please{' '}
-                            <a
-                                href='/support'
-                                className='text-blue-400 hover:underline'
-                            >
-                                contact us
-                            </a>
-                            .
+                            Anonymous score requests are limited to 30 per minute per client.
                         </p>
                     </section>
 
@@ -163,7 +144,7 @@ export default function DocsPage() {
                                 onClick={() => setActiveEndpoint(index)}
                                 className={`px-4 py-2 rounded-lg font-mono text-sm transition-all ${
                                     activeEndpoint === index
-                                        ? 'bg-blue-600 text-white'
+                                        ? 'bg-brand-accent text-brand-ink'
                                         : 'bg-white/5 text-white/60 hover:bg-white/10 hover:text-white'
                                 }`}
                             >
@@ -223,7 +204,7 @@ export default function DocsPage() {
                                                 className='flex items-start gap-4'
                                             >
                                                 <div className='flex items-center gap-2 min-w-[140px]'>
-                                                    <code className='text-blue-400 font-mono'>
+                                                    <code className='text-brand-accent font-mono'>
                                                         {param.name}
                                                     </code>
                                                     {param.required && (
@@ -290,7 +271,7 @@ export default function DocsPage() {
                             building custom integrations? Check out our{' '}
                             <a
                                 href='/widget-demo'
-                                className='text-blue-400 hover:underline'
+                                className='text-brand-accent hover:underline'
                             >
                                 embeddable widget
                             </a>
