@@ -18,9 +18,6 @@ export default function ExamplesPage() {
                     Choose a place below to try its live score.
                 </p>
                 <Examples />
-                <p className='mt-12 border-t border-stone-600 pt-6 text-stone-300'>
-                    Pricing and signup details will be announced here.
-                </p>
             </main>
         </div>
     )

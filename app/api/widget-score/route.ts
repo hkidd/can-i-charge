@@ -1,6 +1,6 @@
 import { NextRequest } from 'next/server'
 import { z } from 'zod'
-import { cachedScore } from '@/lib/cached-score'
+import { widgetPayload } from '@/lib/widget-payload'
 import { servePublisherScore } from '@/lib/publisher-access'
 import { scoreError } from '@/lib/score-error'
 
@@ -19,13 +19,7 @@ export async function GET(request: NextRequest) {
     }
     query.sort()
     try {
-        return await servePublisherScore('widget', publisher, origin, async () => {
-            const result = await cachedScore(query.toString())
-            const { score, location, data_quality, evidence, breakdown, message, region, chargers, nearest_charger_miles } = result
-            return { score, location, data_quality, evidence, breakdown, message, nearest_charger_miles,
-                region: { type: region.type, match: region.match, zips: region.zips },
-                chargers: { within_5_miles: chargers.within_5_miles, nearest: chargers.nearest && { name: chargers.nearest.name } } }
-        })
+        return await servePublisherScore('widget', publisher, origin, () => widgetPayload(query.toString()))
     } catch (error) {
         return scoreError(error, 'api.widget-score')
     }

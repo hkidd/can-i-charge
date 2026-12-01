@@ -3,7 +3,7 @@
 
     const scriptUrl = document.currentScript && document.currentScript.src;
     const API_BASE = scriptUrl ? new URL(scriptUrl).origin : 'https://canicharge.com';
-    const WIDGET_VERSION = '2.0.0';
+    const WIDGET_VERSION = '2.1.0';
 
     function escapeHtml(value) {
         const entities = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
@@ -37,6 +37,7 @@
             lng: element.dataset.lng ? parseFloat(element.dataset.lng) : null,
             publisher: element.dataset.publisher || '',
             example: element.dataset.example || '',
+            preview: element.dataset.preview === 'true',
             theme: element.dataset.theme || 'dark',
             primaryColor: colorValue(element.dataset.primaryColor, ''),
             backgroundColor: colorValue(element.dataset.backgroundColor, ''),
@@ -198,9 +199,14 @@
         if (config.city) params.set('city', config.city);
         if (config.county) params.set('county', config.county);
         if (config.state) params.set('state', config.state);
-        if (config.lat) params.set('lat', config.lat.toString());
-        if (config.lng) params.set('lng', config.lng.toString());
+        if (config.lat !== null) params.set('lat', config.lat.toString());
+        if (config.lng !== null) params.set('lng', config.lng.toString());
 
+        if (config.preview && window.location.origin === API_BASE) {
+            const response = await fetch(`${API_BASE}/api/widget-preview?${params}`)
+            if (!response.ok) throw new Error('Preview unavailable')
+            return response.json()
+        }
         if (!config.example && !config.publisher) throw new Error('Publisher ID required')
         params.set('publisher', config.publisher)
         const url = config.example
@@ -216,7 +222,7 @@
         const config = parseConfig(element);
 
         // Validate location is provided
-        if (!config.address && !config.zip && !config.state && !config.lat) {
+        if (!config.address && !config.zip && !config.state && config.lat === null) {
             renderStatus(element, config, 'alert', 'Location required');
             return;
         }

@@ -41,10 +41,10 @@ it('enforces separate account caps and preserves usage across key rotation', asy
     expect((await access('api', 'replacement', null, false)).status).toBe(429)
     expect((await access('api', 'key', null, false)).status).toBe(401)
 })
-it('revokes embeds on cancellation and blocks public RPC access', async () => {
+it('applies the free allowance on cancellation and blocks public RPC access', async () => {
     const { widgetId } = await manage(['https://publisher.example'])
     await db.exec("select apply_subscription_access('sub', now(), false, 'owner@example.com','customer','unused')")
-    expect((await access('widget', widgetId, 'https://publisher.example', false)).status).toBe(401)
+    expect((await access('widget', widgetId, 'https://publisher.example', false)).status).toBe(200)
     await db.exec('set role anon')
     await expect(manage(null)).rejects.toThrow('permission denied')
     await expect(access('api','key',null,true)).rejects.toThrow('permission denied')
@@ -66,4 +66,14 @@ it('sends one threshold notification and starts a new monthly allowance', async 
     expect(charges.map(r => r.notify)).toEqual([null, null, null, 'owner@example.com', null])
     await db.exec("reset role; update publisher_usage set month = month - interval '1 month'; set role service_role")
     expect((await access('api','key',null,true)).remaining).toBe(4)
+})
+
+it('registers the same free site twice and stops charging at the monthly limit', async () => {
+    await db.exec("reset role; update publisher_plans set widget_limit=1 where name='free'; set role service_role")
+    const register = () => call<{widgetId: string; origins: string[]}>(
+        'manage_publisher($1,null,null,$2)', ['free@example.com', 'https://free.example'])
+    const first = await register()
+    expect(await register()).toMatchObject({widgetId: first.widgetId, origins: ['https://free.example']})
+    expect((await access('widget', first.widgetId, first.origins[0], true)).status).toBe(200)
+    expect((await access('widget', first.widgetId, first.origins[0], true)).status).toBe(429)
 })

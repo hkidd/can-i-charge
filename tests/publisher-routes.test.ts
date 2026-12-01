@@ -47,6 +47,6 @@ it('manages only the verified session owner’s account', async () => {
     fake.rpc.mockResolvedValueOnce({ data: {} })
     expect((await account(request())).status).toBe(200)
     expect(fake.rpc).toHaveBeenCalledExactlyOnceWith('manage_publisher', {
-        p_email: 'owner@example.org', p_origins: null, p_new_key: null
+        p_email: 'owner@example.org', p_origins: null, p_new_key: null, p_add_origin: null
     })
 })

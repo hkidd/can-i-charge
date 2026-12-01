@@ -19,7 +19,7 @@ export async function checkPublisherPage(base: string, email: string, token: str
             if (url.origin === 'https://publisher-fixture.supabase.co' && url.pathname === '/auth/v1/otp') {
                 expect(req.postDataJSON().email).toBe(email)
                 const redirect = url.searchParams.get('redirect_to')
-                expect(redirect).toBe(base + '/publisher')
+                expect(redirect).toBe(base + '/publisher?state=WV&size=compact&site=' + encodeURIComponent(site))
                 const fragment = new URLSearchParams({ access_token: token, refresh_token: 'fixture-refresh',
                     expires_in: '3600', token_type: 'bearer', type: 'magiclink' })
                 signInLink = redirect + '#' + fragment
@@ -29,6 +29,7 @@ export async function checkPublisherPage(base: string, email: string, token: str
                 return route.fulfill({ json: user })
             }
             if (url.origin !== base) return route.abort()
+            if (url.pathname === '/api/widget-preview') return route.fulfill({ json: { score: 82, location: 'West Virginia', chargers: {} } })
             if (url.pathname === '/api/health') return route.fulfill({ json: { status: 'healthy' } })
             if (url.pathname === '/api/publisher') {
                 const response = await account(new Request(url, {
@@ -38,18 +39,19 @@ export async function checkPublisherPage(base: string, email: string, token: str
             }
             return route.continue()
         })
-        await page.goto(base + '/publisher')
-        await page.getByLabel('Subscription email').fill(email)
+        await page.goto(base + '/publisher?state=WV')
+        await page.getByLabel('Widget size').selectOption('compact')
+        await page.getByLabel('Your website').fill(site)
+        await page.getByLabel('Email address').fill(email)
         await page.getByRole('button', { name: 'Email me a sign-in link' }).click()
         await page.getByText('Check your email for your sign-in link.').waitFor()
         if (!signInLink) throw new Error('The test inbox did not receive a sign-in link')
         await page.goto('about:blank')
         await page.goto(signInLink)
-        await page.getByLabel(/Registered sites/).fill(site)
-        await page.getByRole('button', { name: 'Save sites' }).click()
-        await page.getByText('Registered sites saved.').waitFor()
-        expect(await page.locator('pre code').innerText()).toMatch(/data-publisher="[0-9a-f-]{36}"/)
-        expect(await page.getByRole('link', { name: 'Manage billing with Polar' }).getAttribute('href'))
-            .toBe('https://billing.example/portal')
+        await page.getByRole('button', { name: 'Copy embed code' }).click()
+        const snippet = await page.locator('pre code').innerText()
+        expect(snippet).toMatch(/data-publisher="[0-9a-f-]{36}"/)
+        expect(snippet).toContain('data-state="WV"')
+        expect(snippet).toContain('data-size="compact"')
     } finally { await browser.close() }
 }

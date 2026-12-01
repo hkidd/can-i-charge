@@ -155,6 +155,9 @@ export default function AddressSearch({
 
             const data = await response.json()
             if (controller.signal.aborted) return
+            params.delete('include')
+            params.delete('address')
+            data.embedQuery = params.toString()
             if (data.boundary) onCityOutline?.(data.boundary)
             setScoreData(data)
 

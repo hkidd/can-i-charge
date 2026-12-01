@@ -4,15 +4,16 @@ create table public.publisher_plans (
     api_limit integer not null check (api_limit >= 0),
     widget_limit integer not null check (widget_limit >= 0)
 );
-insert into public.publisher_plans values ('pilot', 31000, 10000);
+insert into public.publisher_plans values ('free', 0, 500), ('pilot', 31000, 10000);
 
 create table public.publisher_accounts (
+    -- Verified owner email is shared by free signup and paid checkout.
     customer text primary key,
     widget_id uuid not null unique default gen_random_uuid(),
     plan text not null default 'pilot' references public.publisher_plans,
     origins text[] not null default '{}'
 );
-create index publisher_active_customer on public.api_keys ((coalesce(polar_customer_id::text, lower(email)))) where status = 'active';
+create index publisher_active_customer on public.api_keys (lower(email)) where status = 'active';
 
 create table public.publisher_usage (
     customer text references public.publisher_accounts,
@@ -53,7 +54,7 @@ create function public.publisher_account_for_key(p_key text)
 returns text language plpgsql set search_path = '' as $$
 declare account_id text;
 begin
-    select coalesce(polar_customer_id::text, lower(email)) into account_id
+    select lower(email) into account_id
     from public.api_keys where api_key = p_key and status = 'active';
     if account_id is not null then
         insert into public.publisher_accounts(customer) values (account_id) on conflict do nothing;
@@ -82,12 +83,12 @@ begin
         raise exception 'Unknown usage channel';
     end if;
 
-    select email into contact from public.api_keys
-    where coalesce(polar_customer_id::text, lower(email)) = account_id and status = 'active' limit 1;
-    if contact is null then return jsonb_build_object('status', 401); end if;
-
-    select case when p_channel = 'api' then p.api_limit else p.widget_limit end into allowance
-    from public.publisher_accounts a join public.publisher_plans p on a.plan = p.name
+    if account_id is null then return jsonb_build_object('status', 401); end if;
+    contact := account_id;
+    select case when p_channel = 'api' then p.api_limit else p.widget_limit end into strict allowance
+    from public.publisher_accounts a join public.publisher_plans p on p.name =
+        case when exists(select 1 from public.api_keys where lower(email) = a.customer and status = 'active')
+             then a.plan else 'free' end
     where a.customer = account_id;
 
     if p_charge and allowance > 0 then
@@ -117,7 +118,7 @@ notify pgrst, 'reload schema';
 
 -- Only the server supplies the verified owner email. Rotation shares the webhook's
 -- subscription lock so a concurrent renewal cannot restore a retired key.
-create function public.manage_publisher(p_email text, p_origins text[] default null, p_new_key text default null)
+create function public.manage_publisher(p_email text, p_origins text[] default null, p_new_key text default null, p_add_origin text default null)
 returns jsonb language plpgsql security definer set search_path = '' as $$
 declare
     selected public.api_keys;
@@ -128,7 +129,7 @@ declare
 begin
     select * into selected from public.api_keys where lower(email) = lower(p_email) and status = 'active'
         order by created_at desc, api_key limit 1;
-    if not found then return null; end if;
+    if p_new_key is not null and selected.api_key is null then return null; end if;
     if p_new_key is not null then
         perform pg_advisory_xact_lock(hashtextextended(coalesce(selected.polar_subscription_id::text, selected.api_key), 0));
         update public.api_keys set api_key = p_new_key where api_key = selected.api_key and status = 'active';
@@ -137,19 +138,25 @@ begin
             where subscription_id = selected.polar_subscription_id::text and api_key = selected.api_key;
         selected.api_key := p_new_key;
     end if;
-    perform public.publisher_account_for_key(selected.api_key);
-    select * into strict owner from public.publisher_accounts
-        where customer = coalesce(selected.polar_customer_id::text, lower(selected.email));
+    insert into public.publisher_accounts(customer) values (lower(p_email)) on conflict do nothing;
+    select * into strict owner from public.publisher_accounts where customer = lower(p_email) for update;
+    if p_add_origin is not null and not p_add_origin = any(owner.origins) then
+        if cardinality(owner.origins) >= 20 then return jsonb_build_object('sitesFull', true); end if;
+        p_origins := array_append(owner.origins, p_add_origin);
+    end if;
     if p_origins is not null then
         update public.publisher_accounts set origins = p_origins where customer = owner.customer returning * into owner;
     end if;
-    select * into strict limits from public.publisher_plans where name = owner.plan;
+    select * into strict limits from public.publisher_plans
+        where name = case when selected.api_key is null then 'free' else owner.plan end;
     select jsonb_object_agg(channel, requests) into totals from public.publisher_usage
         where customer = owner.customer and month = period;
-    return jsonb_build_object('widgetId', owner.widget_id, 'origins', owner.origins,
+    return jsonb_build_object('plan', limits.name, 'installed', exists(
+        select 1 from public.publisher_usage where customer = owner.customer and channel = 'widget' and requests > 0
+    ), 'widgetId', owner.widget_id, 'origins', owner.origins,
         'apiLimit', limits.api_limit, 'widgetLimit', limits.widget_limit, 'usage', coalesce(totals, '{}'::jsonb),
         'reset', (period + interval '1 month')::date);
 end;
 $$;
-revoke all on function public.manage_publisher(text,text[],text) from public, anon, authenticated;
-grant execute on function public.manage_publisher(text,text[],text) to service_role;
+revoke all on function public.manage_publisher(text,text[],text,text) from public, anon, authenticated;
+grant execute on function public.manage_publisher(text,text[],text,text) to service_role;

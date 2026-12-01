@@ -6,6 +6,7 @@ const originSchema = z.url({ protocol: /^https$/ }).refine(value => new URL(valu
     'Use the exact HTTPS origin, such as https://example.com')
 const actionSchema = z.discriminatedUnion('action', [
     z.object({ action: z.literal('view') }),
+    z.object({ action: z.literal('register'), origin: originSchema }),
     z.object({ action: z.literal('sites'), origins: z.array(originSchema).max(20) }),
     z.object({ action: z.literal('rotate') })
 ])
@@ -22,9 +23,11 @@ export async function POST(request: Request) {
     const action = parsed.data
     const key = action.action === 'rotate' ? generateApiKey() : null
     const { data, error } = await db.rpc('manage_publisher', {
-        p_email: user.email, p_origins: action.action === 'sites' ? [...new Set(action.origins)] : null, p_new_key: key
+        p_email: user.email, p_origins: action.action === 'sites' ? [...new Set(action.origins)] : null, p_new_key: key,
+        p_add_origin: action.action === 'register' ? action.origin : null
     }).abortSignal(AbortSignal.timeout(5000))
     if (error) return Response.json({ error: 'Account service unavailable' }, { status: 503 })
+    if (data?.sitesFull) return Response.json({ error: 'Remove an unused site before adding another.' }, { status: 409 })
     if (!data) return Response.json({ error: 'There is no active publisher plan for this email' }, { status: 403 })
     return Response.json({ ...data, key }, { headers: { 'Cache-Control': 'private, no-store' } })
 }

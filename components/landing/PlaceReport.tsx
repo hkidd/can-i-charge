@@ -38,6 +38,7 @@ export default function PlaceReport({ result, outline }: { result: MapSearchResu
             <p>{score === null ? data_quality?.message || 'There is too little data to rate this area.' : evidence ?
                 `The model estimates this area needs about ${Math.round(evidence.target_level2_ports).toLocaleString('en-US')} Level 2 ports and ${Math.round(evidence.target_fast_ports).toLocaleString('en-US')} fast ports. Meeting both targets earns 100.` : result?.message}</p>
         </details>
+        {result.embedQuery && <a className="report-link" href={'/publisher?' + result.embedQuery}>Embed this score <ArrowUpRight size={17}/></a>}
         <a className="report-link" href={mapUrl}>See this area on the map <ArrowUpRight size={17}/></a>
     </article>
 }

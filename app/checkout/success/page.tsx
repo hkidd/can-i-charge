@@ -58,15 +58,15 @@ export default function CheckoutSuccessPage() {
                                 </a>
 
                                 <a
-                                    href="/widget-demo"
+                                    href="/publisher"
                                     className="flex items-center gap-4 p-4 rounded-xl bg-white/[0.02] hover:bg-white/[0.05] border border-white/5 transition-colors group"
                                 >
                                     <div className="w-10 h-10 rounded-lg bg-emerald-500/10 flex items-center justify-center group-hover:bg-emerald-500/20 transition-colors">
                                         <Zap className="w-5 h-5 text-emerald-400" />
                                     </div>
                                     <div>
-                                        <div className="text-white font-medium">Try the widget</div>
-                                        <div className="text-white/40 text-sm">Embed scores with one line of code</div>
+                                        <div className="text-white font-medium">Open publisher account</div>
+                                        <div className="text-white/40 text-sm">Manage your widget, websites, and usage</div>
                                     </div>
                                 </a>
 

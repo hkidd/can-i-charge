@@ -30,6 +30,10 @@ export default function SelectedRegionCard({ selection, filters, onClose }: {
     const result = selection.row ? applyFiltersToData([selection.row], filters)[0] : null
     const evidence = result?.evidence
     const score = result?.score
+    const row = selection.row
+    const location = row?.zip_code ? new URLSearchParams({ zip: row.zip_code })
+        : row?.county_name && row.state ? new URLSearchParams({ county: row.county_name, state: row.state })
+        : row?.state_name ? new URLSearchParams({ state: row.state_name }) : null
     return <aside className="selected-region" aria-label="Selected area">
         <header><div><small>Selected {selection.level}</small><h2>{selection.name}</h2></div>
             <button type="button" onClick={onClose} aria-label="Clear selected area"><X size={18}/></button></header>
@@ -47,5 +51,6 @@ export default function SelectedRegionCard({ selection, filters, onClose }: {
         {evidence ? <details><summary>How this score was calculated</summary><ScoreExplanation evidence={evidence}/></details> :
             !result?.data_quality.message && <p>There isn’t enough data to rate this area.</p>}
         {result?.filtered_charger_count != null && <small>{number.format(result.filtered_charger_count)} open-access {filters.usePortWeighting ? 'ports' : 'sites'} with these filters</small>}
+        {location && <a className="mt-2 block underline" href={'/publisher?' + location}>Embed current readiness for this area</a>}
     </aside>
 }

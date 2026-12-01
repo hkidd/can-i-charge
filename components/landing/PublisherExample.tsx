@@ -40,9 +40,9 @@ export default function PublisherExample() {
                                     setNotice('')
                                 }}>{item === 'Widget' ? 'Embed HTML' : 'API request'}</button>)}
                         </div>
-                        <button className="copy-code" onClick={copy} type="button" aria-label="Copy code">
+                        {mode === 'Widget' ? <a className="copy-code" href="/publisher?state=CA&amp;size=compact">Get embed code</a> : <button className="copy-code" onClick={copy} type="button" aria-label="Copy code">
                             {notice === 'Copied' ? <Check size={15}/> : <Copy size={15}/>} Copy
-                        </button>
+                        </button>}
                     </div>
                     <div className="snippet-stack">
                         {Object.entries(snippets).map(([name, snippet]) => (

@@ -74,6 +74,7 @@ export default function StateAtlas() {
             <div className="atlas-bar-result" aria-live="polite" aria-atomic="true">
                 {error ? <button onClick={() => { setError(false); setAttempt(attempt + 1) }}>Retry state scores</button> :
                     !rows.length ? 'Loading scores…' : selected ? <>
+                        <a className="atlas-link" href={'/publisher?state=' + place?.code}>Embed this score</a>
                         <div className="atlas-bar-score"><strong>{selectedRow ? selectedRow.score : '—'}</strong>
                             {selectedRow && <small>/ 100</small>}<span>{getScoreLabel(score)}</span></div>
                         {selectedRow?.level2Ports != null && selectedRow.fastPorts != null && <div className="atlas-bar-counts">

@@ -1,10 +1,12 @@
 'use client'
 
 import FormSelect from '@/components/FormSelect'
-import WidgetPreview, { widgetScript } from '@/components/WidgetPreview'
+import WidgetPreview from '@/components/WidgetPreview'
 import { useState } from 'react'
 
 import { scoreExamples, type ScoreExample } from '@/lib/score-examples'
+
+import { setupUrl, widgetAttributes } from '@/lib/widget-setup'
 
 const site = 'https://www.canicharge.com'
 const inputStyle = 'h-11 w-full min-w-0 rounded-md border border-slate-500 bg-brand-panel px-3 text-base text-white'
@@ -35,27 +37,10 @@ export default function Examples() {
 function LocationExample({ example, compact }: { example: ScoreExample; compact: boolean }) {
     const query = scoreExamples[example].query
     const params = new URLSearchParams(query)
-    const attributes: Record<string, string> = { 'data-size': compact ? 'compact' : 'standard' }
-    if (!compact) attributes['data-show-breakdown'] = 'true'
-    for (const [key, value] of params) attributes['data-' + key] = value
-    const htmlAttributes = Object.entries(attributes).map(([key, value]) => {
-        const escaped = value.replaceAll('&', '&amp;').replaceAll('"', '&quot;').replaceAll('<', '&lt;')
-        return key + '="' + escaped + '"'
-    }).join(' ')
-    const embed = `<div style="max-width:100%;width:${compact ? 270 : 320}px;height:${compact ? 150 : 310}px" data-canicharge data-publisher="YOUR_WIDGET_ID" ${htmlAttributes}></div>\n<script defer src="${site}${widgetScript}"></script>`
+    const attributes = widgetAttributes(params, compact)
     const scorePath = '/api/ev-score?' + query
-    const [copyMessage, setCopyMessage] = useState('')
     const [response, setResponse] = useState('')
     const [loading, setLoading] = useState(false)
-
-    async function copyEmbed() {
-        try {
-            await navigator.clipboard.writeText(embed)
-            setCopyMessage('Copied')
-        } catch {
-            setCopyMessage('Select the HTML above to copy it.')
-        }
-    }
 
     async function runExample() {
         setLoading(true)
@@ -77,10 +62,8 @@ function LocationExample({ example, compact }: { example: ScoreExample; compact:
             <section className='mt-12 grid items-start gap-8 md:grid-cols-2'>
                 <div className='min-w-0'>
                     <h2 className='text-2xl font-semibold'>Embed the widget</h2>
-                    <p className='mt-2 text-stone-300'>Replace YOUR_WIDGET_ID with the ID for your registered site.  The {compact ? 'compact card is 270 × 150' : 'expanded card is 320 × 310'} pixels and fits narrower columns.</p>
-                    <pre className={codeStyle}><code>{embed}</code></pre>
-                    <button className={buttonStyle} onClick={copyEmbed}>Copy HTML</button>
-                    <span className='ml-3 text-sm' role='status'>{copyMessage}</span>
+                    <p className="mt-2 text-stone-300">Add this score to your website for free. No card required.</p>
+                    <a className={buttonStyle + ' inline-block'} href={setupUrl(params, compact)}>Embed this score</a>
                 </div>
                 <WidgetPreview attributes={{ ...attributes, 'data-example': example }}/>
             </section>

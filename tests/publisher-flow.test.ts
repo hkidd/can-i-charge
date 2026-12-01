@@ -82,16 +82,9 @@ function lookup(key: string) {
     }))
 }
 
-it('takes a new subscriber from checkout to a metered embed and API, then revokes access', async () => {
-    const start = await checkout(new NextRequest('https://app.example/api/checkout'))
-    expect(start.headers.get('location')).toBe('https://checkout.example/?products=test-plan')
-    expect((await manage()).status).toBe(403)
-    expect((await notifySubscription(true)).status).toBe(200)
-    expect((await notifySubscription(true)).status).toBe(200)
-    expect(mail).toHaveBeenCalledTimes(1)
-    const key = mail.mock.calls[0][0].apiKey
-    expect(key).toMatch(/^cic_live_/)
-
+it('installs a free widget and keeps the embed working through upgrade and cancellation', async () => {
+    expect((await (await manage()).json()).plan).toBe('free')
+    expect((await manage('rotate')).status).toBe(403)
     if (process.env.PUBLISHER_BROWSER_URL) {
         const { checkPublisherPage } = await import('./fixtures/publisher-browser')
         await checkPublisherPage(process.env.PUBLISHER_BROWSER_URL, email, session, site, account)
@@ -121,6 +114,15 @@ it('takes a new subscriber from checkout to a metered embed and API, then revoke
     toggle.onclick()
     expect(fetchWidget).toHaveBeenCalledTimes(1)
     expect((await (await manage()).json()).usage).toEqual({ widget: 1 })
+    const start = await checkout(new NextRequest('https://app.example/api/checkout'))
+    expect(start.headers.get('location')).toBe('https://checkout.example/?products=test-plan')
+    expect((await notifySubscription(true)).status).toBe(200)
+    expect((await notifySubscription(true)).status).toBe(200)
+    expect(mail).toHaveBeenCalledTimes(1)
+    const key = mail.mock.calls[0][0].apiKey
+    expect(key).toMatch(/^cic_live_/)
+
+    expect(await (await manage()).json()).toMatchObject({ widgetId: owner.widgetId, plan: 'pilot', installed: true })
     expect((await lookup(key)).status).toBe(200)
     expect((await (await manage()).json()).usage).toEqual({ widget: 1, api: 1 })
 
@@ -129,6 +131,6 @@ it('takes a new subscriber from checkout to a metered embed and API, then revoke
     expect((await lookup(replacement.key)).status).toBe(200)
     expect((await notifySubscription(false)).status).toBe(200)
     expect((await lookup(replacement.key)).status).toBe(401)
-    expect((await fetchWidget(fetchWidget.mock.calls[0][0])).status).toBe(401)
-    expect((await manage()).status).toBe(403)
+    expect((await fetchWidget(fetchWidget.mock.calls[0][0])).status).toBe(200)
+    expect(await (await manage()).json()).toMatchObject({ plan: 'free', usage: { widget: 2 } })
 }, 90_000)
