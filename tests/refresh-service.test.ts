@@ -3,7 +3,7 @@ vi.mock('server-only', () => ({}))
 vi.mock('@/lib/supabase-admin', () => ({ getSupabaseAdmin: vi.fn() }))
 const mocks = vi.hoisted(() => ({
     feed: vi.fn(), population: vi.fn(), build: vi.fn(),
-    store: { begin: vi.fn(), staged: vi.fn(), claim: vi.fn(), stations: vi.fn(), reference: vi.fn(), write: vi.fn(), ready: vi.fn(), publish: vi.fn(), fail: vi.fn() }
+    store: { latestRun: vi.fn(), begin: vi.fn(), staged: vi.fn(), claim: vi.fn(), stations: vi.fn(), reference: vi.fn(), write: vi.fn(), ready: vi.fn(), publish: vi.fn(), fail: vi.fn() }
 }))
 vi.mock('@/lib/station-feed', () => ({ fetchStationSnapshot: mocks.feed }))
 vi.mock('@/lib/population-data', () => ({ fetchPopulationData: mocks.population }))
@@ -12,7 +12,8 @@ vi.mock('@/lib/refresh-store', async importOriginal => {
     const actual = await importOriginal<typeof import('@/lib/refresh-store')>()
     return { ...actual, RefreshStore: vi.fn(function () { return mocks.store }) }
 })
-import { stageStationRefresh, publishStagedRefresh } from '@/lib/refresh-service'
+import { RefreshStore } from '@/lib/refresh-store'
+import { stageStationRefresh, publishStagedRefresh, retryReadyRefresh } from '@/lib/refresh-service'
 import { processNRELStation } from '@/lib/station-model'
 const id = '00000000-0000-4000-8000-000000000001'
 const station = processNRELStation({ id: 1, station_name: 'Fixture', latitude: 40, longitude: -105, state: 'CO', zip: '80000', ev_level2_evse_num: 2 })
@@ -77,4 +78,41 @@ it('does not mark another worker failed when the run cannot be claimed', async (
     mocks.store.claim.mockRejectedValueOnce(new Error('Another worker is active'))
     await expect(publishStagedRefresh(id)).rejects.toThrow('Another worker is active')
     expect(mocks.store.fail).not.toHaveBeenCalled()
+})
+
+it.each([null, 'staged', 'fetching', 'aggregating', 'failed', 'published'])('leaves %s runs alone during recovery', async status => {
+    mocks.store.latestRun.mockResolvedValue(status && { id, status })
+    expect((await retryReadyRefresh()).swap_performed).toBe(false)
+    expect(mocks.store.claim).not.toHaveBeenCalled()
+    expect(mocks.store.publish).not.toHaveBeenCalled()
+})
+
+it('renews the exact ready snapshot and publishes it without rebuilding', async () => {
+    mocks.store.latestRun.mockResolvedValue({ id, status: 'ready' })
+    mocks.store.claim.mockResolvedValue({ ...run, status: 'ready' })
+    expect((await retryReadyRefresh()).swap_performed).toBe(true)
+    expect(mocks.store.claim).toHaveBeenCalledExactlyOnceWith(id)
+    expect(mocks.store.publish).toHaveBeenCalledExactlyOnceWith(id)
+    expect(mocks.store.write).not.toHaveBeenCalled()
+})
+
+it('skips a snapshot published just before the retry claimed it', async () => {
+    mocks.store.latestRun.mockResolvedValue({ id, status: 'ready' })
+    mocks.store.claim.mockResolvedValue({ ...run, status: 'published' })
+    expect((await retryReadyRefresh()).swap_performed).toBe(false)
+    expect(mocks.store.publish).not.toHaveBeenCalled()
+})
+
+it('keeps the finalization budget available when the staging budget expires', async () => {
+    const stagingDeadline = new AbortController()
+    const invocation = new AbortController()
+    vi.spyOn(AbortSignal, 'timeout').mockReturnValue(stagingDeadline.signal)
+    mocks.store.ready.mockImplementationOnce(async () => {
+        stagingDeadline.abort()
+        const [preparation, finalization] = vi.mocked(RefreshStore).mock.calls
+        expect(preparation[0]?.aborted).toBe(true)
+        expect(finalization[0]).toBe(invocation.signal)
+        expect(finalization[0]?.aborted).toBe(false)
+    })
+    expect((await publishStagedRefresh(id, invocation.signal)).swap_performed).toBe(true)
 })

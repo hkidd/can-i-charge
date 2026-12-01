@@ -420,7 +420,7 @@ require the configured bearer secret.
 - `GET /api/health` returns 200 after a successful publication within 36 hours,
   and 503 when the database is unavailable or publication is missing or stale.
 
-The cron schedule remains a station staging job followed by regional publication.
+The staging and publication jobsare followed by a daily 05:00 UTC recovery check at `/api/cron/retry-ready`. It checks the newest run, renews its lease only if it is ready, and publishes that validated snapshot without recomputing aggregates. The main publication job limits reads and staged writes to 240 seconds and allows validation and publication to run until its 285-second deadline.
 Concurrent runs are rejected. Staging writes are restricted to the run-aware RPCs; the old standalone ZIP generators are retired. Fetch/aggregation leases last six minutes; a staged
 snapshot remains claimable for 60 minutes. Ready snapshots are retained for 60 minutes after validation, including after a failed publication attempt. Expired runs are replaced by a fresh
 snapshot. A ready snapshot can be retried without recomputing aggregates, and an
