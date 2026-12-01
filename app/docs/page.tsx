@@ -63,7 +63,7 @@ const endpoints: Endpoint[] = [
             }
         ],
         example: {
-            request: 'curl "https://www.canicharge.com/api/ev-score?state=WV"',
+            request: 'curl -H "Authorization: Bearer $CIC_API_KEY" "https://www.canicharge.com/api/ev-score?state=WV"',
             response: `{
   "success": true,
   "score": 82,
@@ -132,7 +132,8 @@ export default function DocsPage() {
                             Rate Limits
                         </h2>
                         <p className='text-white/60'>
-                            Anonymous score requests are limited to 30 per minute per client.
+                            Send your secret key in the Authorization header as a Bearer token when calling the score API from your server.
+                            Widgets use a public widget ID and a registered site. Monthly allowances reset on the first day of each month at 00:00 UTC.
                         </p>
                     </section>
 

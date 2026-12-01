@@ -7,11 +7,11 @@ import Header from '@/components/Header'
 import PlaceReport from '@/components/landing/PlaceReport'
 import StateAtlas from '@/components/landing/StateAtlas'
 import PublisherExample from '@/components/landing/PublisherExample'
-import type { EVScoreResponse } from '@/lib/api-validation'
+import type { MapSearchResult } from '@/lib/api-validation'
 import './landing.css'
 
 export default function LandingPage() {
-    const [result, setResult] = useState<EVScoreResponse | null>(null)
+    const [result, setResult] = useState<MapSearchResult | null>(null)
     const [outline, setOutline] = useState<CityOutline | null>(null)
     const [future, setFuture] = useState(false)
     const nextOutline = useRef<CityOutline | null>(null)
@@ -23,7 +23,7 @@ export default function LandingPage() {
         report.current.scrollIntoView({ block: 'center' })
     }, [result])
 
-    function showResult(data: EVScoreResponse) {
+    function showResult(data: MapSearchResult) {
         setOutline(nextOutline.current)
         setResult(data)
     }

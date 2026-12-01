@@ -168,3 +168,9 @@ export function safeParseResponse<T>(
   console.warn('Validation failed, using fallback:', result.error)
   return fallback
 }
+
+
+export type MapSearchResult = Pick<EVScoreResponse,
+    'location' | 'address' | 'coordinates' | 'score' | 'evidence' | 'data_quality' | 'chargers' | 'message'> & {
+    region: Pick<EVScoreResponse['region'], 'name'>
+}

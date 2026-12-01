@@ -45,7 +45,7 @@ export async function sendApiKeyEmail(params: {
         <div style="padding: 32px;">
             <h1 style="color: #111827; font-size: 24px; margin: 0 0 16px 0;">Welcome to Pro!</h1>
             <p style="color: #6b7280; font-size: 16px; line-height: 1.6; margin: 0 0 24px 0;">
-                Thanks for subscribing. Here's your API key to start integrating EV readiness scores into your application.
+                Use this secret key on your server. For an embed, sign in to your <a href="https://www.canicharge.com/publisher">publisher account</a> to register your site and get its public widget ID.
             </p>
 
             <!-- API Key Box -->
@@ -160,5 +160,17 @@ export async function sendApiKeyReminderEmail(params: {
     } catch (err) {
         console.error('Error sending email:', err)
         return { success: false, error: 'Failed to send email' }
+    }
+}
+
+export async function reportUsageThreshold(to: string, channel: string, allowance: number, reset: string) {
+    try {
+        const { error } = await getResend().emails.send({
+            from: FROM_EMAIL, to, subject: 'Can I Charge usage has reached 80%',
+            text: `You have used 80% of your ${allowance.toLocaleString('en-US')} monthly ${channel} requests. Your allowance resets on ${reset} UTC. No overage fees apply.`
+        })
+        if (error) console.error('Publisher usage notification could not be delivered')
+    } catch {
+        console.error('Publisher usage notification service unavailable')
     }
 }

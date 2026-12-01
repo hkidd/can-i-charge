@@ -61,7 +61,7 @@ const nextConfig: NextConfig = {
             },
             {
                 // These read endpoints serve the public map and third-party widgets.
-                source: '/api/:endpoint(ev-score|charging-data|geocode|top-states)',
+                source: '/api/:endpoint(widget-score|charging-data|geocode|top-states)',
                 headers: [
                     { key: 'Access-Control-Allow-Origin', value: '*' },
                     { key: 'Access-Control-Allow-Methods', value: 'GET, OPTIONS' },

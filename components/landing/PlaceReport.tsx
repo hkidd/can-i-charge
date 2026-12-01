@@ -1,6 +1,6 @@
 import { MapPin, ArrowUpRight, ChevronDown } from 'lucide-react'
 import { getScoreLabel } from '@/lib/map-utils'
-import type { EVScoreResponse } from '@/lib/api-validation'
+import type { MapSearchResult } from '@/lib/api-validation'
 import type { CityOutline } from '@/components/AddressSearch'
 
 function Boundary({ outline }: { outline: CityOutline }) {
@@ -17,7 +17,7 @@ function Boundary({ outline }: { outline: CityOutline }) {
     </svg>
 }
 
-export default function PlaceReport({ result, outline }: { result: EVScoreResponse; outline: CityOutline | null }) {
+export default function PlaceReport({ result, outline }: { result: MapSearchResult; outline: CityOutline | null }) {
     const { location, score, coordinates, evidence, data_quality } = result
     const mapUrl = '/explore?' + new URLSearchParams({ lat: String(coordinates.lat), lng: String(coordinates.lng) })
     return <article className="place-report" aria-label={'Readiness for ' + location}>

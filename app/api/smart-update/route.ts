@@ -2,6 +2,7 @@ import { requireRefreshAuthorization } from '@/lib/refresh-auth'
 import { publishStagedRefresh } from '@/lib/refresh-service'
 import { refreshFailure } from '@/lib/refresh-response'
 import { NextRequest, NextResponse } from 'next/server'
+import { revalidateTag } from 'next/cache'
 import { z } from 'zod'
 
 export const maxDuration = 300
@@ -16,7 +17,11 @@ const requestSchema = z.object({
 async function update(input: unknown) {
     const parsed = requestSchema.safeParse(input)
     if (!parsed.success) return NextResponse.json({ error: 'A complete staged refresh is required', details: parsed.error.issues.map(issue => issue.message) }, { status: 400 })
-    try { return NextResponse.json(await publishStagedRefresh(parsed.data.run_id)) }
+    try {
+        const result = await publishStagedRefresh(parsed.data.run_id)
+        if (result.swap_performed) revalidateTag('published-scores', 'max')
+        return NextResponse.json(result)
+    }
     catch (error) { return refreshFailure(error) }
 }
 export async function POST(request: NextRequest) {

@@ -420,7 +420,7 @@ require the configured bearer secret.
 - `GET /api/health` returns 200 after a successful publication within 36 hours,
   and 503 when the database is unavailable or publication is missing or stale.
 
-The staging and publication jobsare followed by a daily 05:00 UTC recovery check at `/api/cron/retry-ready`. It checks the newest run, renews its lease only if it is ready, and publishes that validated snapshot without recomputing aggregates. The main publication job limits reads and staged writes to 240 seconds and allows validation and publication to run until its 285-second deadline.
+The staging and publication jobs are followed by a daily 05:00 UTC recovery check at `/api/cron/retry-ready`. It checks the newest run, renews its lease only if it is ready, and publishes that validated snapshot without recomputing aggregates. The main publication job limits reads and staged writes to 240 seconds and allows validation and publication to run until its 285-second deadline.
 Concurrent runs are rejected. Staging writes are restricted to the run-aware RPCs; the old standalone ZIP generators are retired. Fetch/aggregation leases last six minutes; a staged
 snapshot remains claimable for 60 minutes. Ready snapshots are retained for 60 minutes after validation, including after a failed publication attempt. Expired runs are replaced by a fresh
 snapshot. A ready snapshot can be retried without recomputing aggregates, and an
@@ -699,3 +699,11 @@ then rolling back, completed publication in 14.120 seconds with the unchanged
 seconds in the earlier incremental draft. It identified 326 station additions,
 51 station changes, 198 station removals, 42 state changes, 3,142 county changes,
 and 380 ZIP changes. No region was removed or inserted in this snapshot.
+
+### Publisher pilot rollout
+
+1. Review anonymous score traffic for existing integrations and give affected publishers a key or widget ID before deploying the access change. The old script and keyless API examples will no longer retrieve a live score.
+2. Verify the production backup, then apply the publisher metering migration before deploying the app. Existing active Polar API keys continue to identify the same customers. Pilot limits are stored in `publisher_plans` and can be changed independently of prices. Monthly usage resets on the first day of the UTC calendar month.
+3. Enable email sign-in and allow the site's exact `/publisher` redirect URL in Supabase Auth. Configure its email delivery, the existing Resend integration for usage alerts, and the hosted customer portal URL in `NEXT_PUBLIC_POLAR_PORTAL_URL` for billing management.
+4. Verify one enrolled publisher on a registered HTTPS site. Check a widget load and an API lookup against the two account counters. Opening widget details is free. Confirm that a failed lookup and an unrated result leave both counters unchanged.
+5. Before opening public checkout, compare pilot volume against Vercel requests and transfer, Supabase usage, and geocoding costs. Hard caps apply with no automatic overage charges.

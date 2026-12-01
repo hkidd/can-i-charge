@@ -53,7 +53,7 @@ export interface WidgetConfig {
     borderRadius?: number
 
     // API
-    apiKey?: string
+    publisher?: string
 
     // Demo mode (bypasses API fetch)
     demoData?: ScoreData
@@ -77,7 +77,7 @@ export default function EVScoreWidget(props: WidgetConfig) {
     const [error, setError] = useState<string | null>(null)
 
     // Use props directly for dependencies to ensure proper reactivity
-    const { address, zip, county, state, lat, lng, demoData, apiKey } = props
+    const { address, zip, county, state, lat, lng, demoData, publisher } = props
 
     const data = demoData ?? fetchedData
     const loading = !demoData && isLoading
@@ -104,9 +104,9 @@ export default function EVScoreWidget(props: WidgetConfig) {
                     return
                 }
 
-                const res = await fetch(`/api/ev-score?${params.toString()}`, {
-                    signal: controller.signal,
-                    headers: apiKey ? { Authorization: `Bearer ${apiKey}` } : {}
+                params.set('publisher', publisher ?? '')
+                const res = await fetch(`/api/widget-score?${params.toString()}`, {
+                    signal: controller.signal
                 })
                 if (!res.ok) {
                     const errData = await res.json().catch(() => ({}))
@@ -125,7 +125,7 @@ export default function EVScoreWidget(props: WidgetConfig) {
 
         fetchScore()
         return () => controller.abort()
-    }, [address, zip, county, state, lat, lng, demoData, apiKey])
+    }, [address, zip, county, state, lat, lng, demoData, publisher])
 
     const dark = config.theme === 'dark' || config.theme === 'glass'
     const custom = config.theme === 'custom'

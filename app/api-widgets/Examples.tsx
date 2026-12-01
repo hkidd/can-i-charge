@@ -42,7 +42,7 @@ function LocationExample({ example, compact }: { example: ScoreExample; compact:
         const escaped = value.replaceAll('&', '&amp;').replaceAll('"', '&quot;').replaceAll('<', '&lt;')
         return key + '="' + escaped + '"'
     }).join(' ')
-    const embed = `<div style="max-width:100%;width:${compact ? 270 : 320}px;height:${compact ? 150 : 310}px" data-canicharge ${htmlAttributes}></div>\n<script defer src="${site}${widgetScript}"></script>`
+    const embed = `<div style="max-width:100%;width:${compact ? 270 : 320}px;height:${compact ? 150 : 310}px" data-canicharge data-publisher="YOUR_WIDGET_ID" ${htmlAttributes}></div>\n<script defer src="${site}${widgetScript}"></script>`
     const scorePath = '/api/ev-score?' + query
     const [copyMessage, setCopyMessage] = useState('')
     const [response, setResponse] = useState('')
@@ -60,7 +60,7 @@ function LocationExample({ example, compact }: { example: ScoreExample; compact:
     async function runExample() {
         setLoading(true)
         try {
-            const result = await fetch(scorePath)
+            const result = await fetch('/api/score-examples/' + example)
             if (!result.ok) throw new Error('Score request failed')
             const { location, score, grade, scoring_version, region } = await result.json()
             setResponse(JSON.stringify({ location, score, grade, scoring_version, region }, null, 2))
@@ -77,17 +77,17 @@ function LocationExample({ example, compact }: { example: ScoreExample; compact:
             <section className='mt-12 grid items-start gap-8 md:grid-cols-2'>
                 <div className='min-w-0'>
                     <h2 className='text-2xl font-semibold'>Embed the widget</h2>
-                    <p className='mt-2 text-stone-300'>Paste the HTML where you want the score to appear.  The {compact ? 'compact card is 270 × 150' : 'expanded card is 320 × 310'} pixels and fits narrower columns.</p>
+                    <p className='mt-2 text-stone-300'>Replace YOUR_WIDGET_ID with the ID for your registered site.  The {compact ? 'compact card is 270 × 150' : 'expanded card is 320 × 310'} pixels and fits narrower columns.</p>
                     <pre className={codeStyle}><code>{embed}</code></pre>
                     <button className={buttonStyle} onClick={copyEmbed}>Copy HTML</button>
                     <span className='ml-3 text-sm' role='status'>{copyMessage}</span>
                 </div>
-                <WidgetPreview attributes={attributes}/>
+                <WidgetPreview attributes={{ ...attributes, 'data-example': example }}/>
             </section>
             <section className='mt-12 border-t border-stone-600 pt-8'>
                 <h2 className='text-2xl font-semibold'>Get the score from the API</h2>
-                <p className='mt-2 text-stone-300'>Run this command in a terminal, or try the request below.</p>
-                <pre className={codeStyle}><code>{`curl "${site}${scorePath}"`}</code></pre>
+                <p className='mt-2 text-stone-300'>Use your secret API key on your server. Try the saved example below without a key.</p>
+                <pre className={codeStyle}><code>{`curl -H "Authorization: Bearer $CIC_API_KEY" "${site}${scorePath}"`}</code></pre>
                 <button className={buttonStyle} disabled={loading} onClick={runExample}>
                     {loading ? 'Loading…' : 'Run example'}
                 </button>

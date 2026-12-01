@@ -3,7 +3,7 @@
 
     const scriptUrl = document.currentScript && document.currentScript.src;
     const API_BASE = scriptUrl ? new URL(scriptUrl).origin : 'https://canicharge.com';
-    const WIDGET_VERSION = '1.5.0';
+    const WIDGET_VERSION = '2.0.0';
 
     function escapeHtml(value) {
         const entities = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
@@ -35,7 +35,8 @@
             state: element.dataset.state || '',
             lat: element.dataset.lat ? parseFloat(element.dataset.lat) : null,
             lng: element.dataset.lng ? parseFloat(element.dataset.lng) : null,
-            apiKey: element.dataset.apiKey || '',
+            publisher: element.dataset.publisher || '',
+            example: element.dataset.example || '',
             theme: element.dataset.theme || 'dark',
             primaryColor: colorValue(element.dataset.primaryColor, ''),
             backgroundColor: colorValue(element.dataset.backgroundColor, ''),
@@ -200,12 +201,13 @@
         if (config.lat) params.set('lat', config.lat.toString());
         if (config.lng) params.set('lng', config.lng.toString());
 
-        const url = `${API_BASE}/api/ev-score?${params.toString()}`;
-
-        const response = await fetch(url, {
-            headers: config.apiKey ? { Authorization: `Bearer ${config.apiKey}` } : {}
-        });
-        if (!response.ok) throw new Error('Failed to fetch score');
+        if (!config.example && !config.publisher) throw new Error('Publisher ID required')
+        params.set('publisher', config.publisher)
+        const url = config.example
+            ? `${API_BASE}/api/score-examples/${encodeURIComponent(config.example)}`
+            : `${API_BASE}/api/widget-score?${params}`
+        const response = await fetch(url, { credentials: 'omit' })
+        if (!response.ok) throw new Error(response.status === 429 ? 'Usage limit reached' : 'Score unavailable')
         return response.json();
     }
 

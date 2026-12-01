@@ -4,7 +4,7 @@ import { useState, useEffect, useRef, useCallback, useId } from 'react'
 import { Search, X, MapPin } from 'lucide-react'
 import { motion, AnimatePresence } from 'framer-motion'
 import ScoreCard from './ScoreCard'
-import type { EVScoreResponse } from '@/lib/api-validation'
+import type { MapSearchResult } from '@/lib/api-validation'
 import { Button } from '@/components/landing'
 
 const EXAMPLE_LOCATIONS = [
@@ -35,7 +35,7 @@ interface AddressSuggestion {
 interface AddressSearchProps {
     onLocationSelect?: (lng: number, lat: number, address: string) => void
     onCityOutline?: (outline: CityOutline | null) => void
-    onScoreResult?: (data: EVScoreResponse) => void
+    onScoreResult?: (data: MapSearchResult) => void
     showButton?: boolean
     buttonText?: string
     showAnimatedPlaceholder?: boolean
@@ -64,7 +64,7 @@ export default function AddressSearch({
     const suggestionTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
     const suggestionRequest = useRef<AbortController | null>(null)
     const scoreRequest = useRef<AbortController | null>(null)
-    const [scoreData, setScoreData] = useState<EVScoreResponse | null>(null)
+    const [scoreData, setScoreData] = useState<MapSearchResult | null>(null)
     const [showScoreCard, setShowScoreCard] = useState(false)
     const [isTyping, setIsTyping] = useState(false)
     const [placeholderIndex, setPlaceholderIndex] = useState(0)
@@ -150,7 +150,7 @@ export default function AddressSearch({
                 params.set('lng', String(lng))
                 params.set('address', address)
             }
-            const response = await fetch('/api/ev-score?' + params, { signal: controller.signal })
+            const response = await fetch('/api/map-search?' + params, { signal: controller.signal })
             if (!response.ok) throw new Error('Failed to fetch score')
 
             const data = await response.json()

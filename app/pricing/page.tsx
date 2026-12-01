@@ -17,7 +17,7 @@ const FEATURES = [
     { name: 'State & county rankings', free: true, pro: true },
     { name: 'API Access', free: false, pro: true },
     { name: 'Embeddable Widget', free: false, pro: true },
-    { name: '1,000 requests / day', free: false, pro: true },
+    { name: 'Monthly API and widget allowances', free: false, pro: true },
     { name: 'Commercial use', free: false, pro: true },
     { name: 'Priority support', free: false, pro: true }
 ]
@@ -286,7 +286,7 @@ export default function PricingPage() {
                                 },
                                 {
                                     q: 'What happens if I exceed my limit?',
-                                    a: "We'll send you a warning at 80% usage. If you exceed 1,000 requests, additional requests will be rate-limited until the next day."
+                                    a: "We'll send you a warning at 80% usage. When you reach your plan allowance, access resumes at the next UTC monthly reset."
                                 }
                             ].map((faq, i) => (
                                 <div
