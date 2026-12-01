@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useEffect, useRef, useCallback } from 'react'
+import { useState, useEffect, useRef, useCallback, useId } from 'react'
 import { Search, X, MapPin } from 'lucide-react'
 import { motion, AnimatePresence } from 'framer-motion'
 import ScoreCard from './ScoreCard'
@@ -55,6 +55,8 @@ export default function AddressSearch({
     variant = 'default',
     className = ''
 }: AddressSearchProps) {
+    const listId = useId()
+    const [activeIndex, setActiveIndex] = useState(-1)
     const [searchQuery, setSearchQuery] = useState('')
     const [suggestions, setSuggestions] = useState<AddressSuggestion[]>([])
     const [loading, setLoading] = useState(false)
@@ -92,6 +94,7 @@ export default function AddressSearch({
         cancelSuggestions()
         scoreRequest.current?.abort()
         setSuggestions([])
+        setActiveIndex(-1)
         setLoading(false)
         setError('')
         if (query.trim().length < 3) return
@@ -127,6 +130,7 @@ export default function AddressSearch({
         setError('')
 
         setSuggestions([])
+        setActiveIndex(-1)
         setSearchQuery(address)
 
         onCityOutline?.(null)
@@ -172,7 +176,7 @@ export default function AddressSearch({
 
         // If there are suggestions, select the first one
         if (suggestions.length > 0) {
-            handleSelectLocation(suggestions[0])
+            handleSelectLocation(suggestions[Math.max(activeIndex, 0)])
             return
         }
 
@@ -225,7 +229,7 @@ export default function AddressSearch({
                 <div className={`relative ${isHero ? 'flex-1' : 'w-full'} group`}>
                     {/* Search Icon (only for non-hero variant) */}
                     {!isHero && (
-                        <div className='absolute left-4 top-1/2 -translate-y-1/2 text-white/40 transition-colors group-focus-within:text-blue-400 z-10'>
+                        <div className='absolute left-4 top-1/2 -translate-y-1/2 text-white/40 transition-colors group-focus-within:text-brand-accent z-10'>
                             <Search className='w-5 h-5' />
                         </div>
                     )}
@@ -238,7 +242,25 @@ export default function AddressSearch({
                             setSearchQuery(e.target.value)
                             scheduleSuggestions(e.target.value)
                         }}
-                        onKeyDown={(event) => { if (event.key === 'Enter' && !event.nativeEvent.isComposing) void handleSubmit(event) }}
+                        role='combobox'
+                        aria-autocomplete='list'
+                        aria-expanded={suggestions.length > 0}
+                        aria-controls={listId}
+                        aria-activedescendant={suggestions[activeIndex] ? listId + activeIndex : undefined}
+                        onKeyDown={event => {
+                            if (event.nativeEvent.isComposing) return
+                            if (event.key === 'Enter' && !isHero) { void handleSubmit(event); return }
+                            if (event.key === 'Escape') {
+                                cancelSuggestions()
+                                setSuggestions([])
+                                setActiveIndex(-1)
+                                if (!scoreRequest.current || scoreRequest.current.signal.aborted) setLoading(false)
+                            } else if (suggestions.length && ['ArrowDown', 'ArrowUp'].includes(event.key)) {
+                                event.preventDefault()
+                                const last = suggestions.length - 1
+                                setActiveIndex(event.key === 'ArrowDown' ? Math.min(activeIndex + 1, last) : activeIndex < 0 ? last : Math.max(0, activeIndex - 1))
+                            }
+                        }}
                         onFocus={() => setIsTyping(true)}
                         onBlur={() => {
                             setIsTyping(false)
@@ -249,7 +271,7 @@ export default function AddressSearch({
                                 }
                             }, 200)
                         }}
-                        placeholder={showAnimatedPlaceholder ? '' : 'Search city, address or ZIP code...'}
+                        placeholder={showAnimatedPlaceholder ? '' : isHero ? 'Try Austin, TX or 90210' : 'City, address or ZIP'}
                         className={`
                             w-full py-4
                             bg-black/60 backdrop-blur-xl
@@ -257,7 +279,7 @@ export default function AddressSearch({
                             text-white placeholder-white/40
                             transition-all duration-200
                             focus:outline-none
-                            focus:border-blue-500/60
+                            focus:border-brand-accent/60
                             focus:bg-black/70
                             focus:shadow-[0_0_20px_-5px_rgba(59,130,246,0.5)]
                             ${isHero ? 'px-6' : 'pl-12 pr-12 text-sm'}
@@ -275,7 +297,7 @@ export default function AddressSearch({
                                     animate={{ opacity: 1, y: 0 }}
                                     exit={{ opacity: 0, y: -10 }}
                                     transition={{ duration: 0.3 }}
-                                    className='text-blue-400/70 ml-1'
+                                    className='text-brand-accent/70 ml-1'
                                 >
                                     {EXAMPLE_LOCATIONS[placeholderIndex]}
                                 </motion.span>
@@ -286,7 +308,7 @@ export default function AddressSearch({
                     {/* Loading Spinner */}
                     {loading && !isHero && (
                         <div className='absolute right-4 top-1/2 -translate-y-1/2'>
-                            <div className='w-5 h-5 border-2 border-blue-500 border-t-transparent rounded-full animate-spin'></div>
+                            <div className='w-5 h-5 border-2 border-brand-accent border-t-transparent rounded-full animate-spin'></div>
                         </div>
                     )}
 
@@ -312,28 +334,33 @@ export default function AddressSearch({
 
                     {/* Suggestions Dropdown */}
                     {suggestions.length > 0 && (
-                        <div className={`suggestions-dropdown ${isHero ? 'relative sm:absolute sm:top-full' : 'absolute top-full'} mt-2 w-full bg-gray-900/95 backdrop-blur-xl border border-white/10 rounded-2xl overflow-hidden z-50 shadow-xl`}>
+                        <div id={listId} role="listbox" aria-label="Matching locations" className={`suggestions-dropdown ${isHero ? 'relative sm:absolute sm:top-full' : 'absolute top-full'} mt-2 w-full bg-brand-panel backdrop-blur-xl border border-white/10 rounded-2xl overflow-hidden z-50 shadow-xl`}>
                             {suggestions.map((suggestion, index) => (
                                 <button
                                     key={index}
+                                    role='option'
+                                    id={listId + index}
+                                    aria-selected={index === activeIndex}
+                                    tabIndex={-1}
+                                    onMouseDown={event => event.preventDefault()}
                                     type='button'
                                     onClick={() => handleSelectLocation(suggestion)}
-                                    className='w-full px-4 py-3 text-left transition-all border-b border-white/5 last:border-b-0 hover:bg-white/5 group/item'
+                                    className='w-full px-4 py-3 text-left transition-all border-b border-white/5 last:border-b-0 hover:bg-white/5 aria-selected:bg-white/15 group/item'
                                 >
                                     <div className='flex items-center gap-3'>
-                                        <div className='w-8 h-8 rounded-full bg-blue-500/10 flex items-center justify-center flex-shrink-0'>
-                                            <MapPin className='w-4 h-4 text-blue-400' />
+                                        <div className='w-8 h-8 rounded-full bg-brand-accent/10 flex items-center justify-center flex-shrink-0'>
+                                            <MapPin className='w-4 h-4 text-brand-accent' />
                                         </div>
                                         <div className='flex-1 min-w-0'>
                                             <div className='flex items-center justify-between gap-2'>
-                                                <span className='text-white text-sm font-medium truncate group-hover/item:text-blue-400 transition-colors'>
+                                                <span className='text-white text-sm font-medium truncate group-hover/item:text-brand-accent transition-colors'>
                                                     {suggestion.text}
                                                 </span>
-                                                <span className='text-[10px] uppercase tracking-wider text-white/30 bg-white/5 px-2 py-0.5 rounded-full flex-shrink-0'>
+                                                <span className='text-[10px] uppercase tracking-wider text-white/75 bg-white/5 px-2 py-0.5 rounded-full flex-shrink-0'>
                                                     {getPlaceTypeLabel(suggestion.place_type?.[0])}
                                                 </span>
                                             </div>
-                                            <div className='text-white/50 text-xs truncate mt-0.5'>
+                                            <div className='text-white/75 text-xs truncate mt-0.5'>
                                                 {suggestion.place_name}
                                             </div>
                                         </div>

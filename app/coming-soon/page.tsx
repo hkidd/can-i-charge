@@ -11,22 +11,22 @@ export const metadata: Metadata = {
 
 export default function ComingSoonPage() {
     return (
-        <div className='scrollable-page bg-[#030712]'>
-            <Header currentPage='launch' theme='dark' showAnimations={false} />
+        <div className='scrollable-page brand-page'>
+            <Header currentPage='launch' />
             <main className='flex min-h-[100dvh] items-center px-6 pt-28 pb-16 md:pt-32 md:pb-24'>
                 <div className='mx-auto w-full max-w-3xl'>
-                    <div className='mb-8 flex h-14 w-14 items-center justify-center rounded-xl bg-blue-600' aria-hidden='true'>
-                        <Zap className='h-7 w-7 text-white' />
+                    <div className='mb-8 flex h-14 w-14 items-center justify-center rounded-xl bg-brand-accent' aria-hidden='true'>
+                        <Zap className='h-7 w-7 text-brand-ink' />
                     </div>
                     <h1 className='max-w-2xl text-4xl md:text-6xl font-bold tracking-tight leading-tight text-white'>
                         API and widget access
                     </h1>
-                    <p className='mt-6 max-w-2xl text-lg md:text-xl leading-relaxed text-slate-300'>
+                    <p className='mt-6 max-w-2xl text-lg md:text-xl leading-relaxed text-stone-300'>
                         Try a live widget and an API request while we work out pricing and signup.
                     </p>
                     <div className='mt-10 border-t border-white/15 pt-8'>
                         <h2 className='text-xl font-semibold text-white'>The free map is ready to explore</h2>
-                        <p className='mt-3 max-w-xl leading-relaxed text-slate-300'>
+                        <p className='mt-3 max-w-xl leading-relaxed text-stone-300'>
                             Compare current charging provision and the modeled 2030 gap
                             across states, counties, and ZIP codes. No account required.
                         </p>
