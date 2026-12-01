@@ -77,3 +77,14 @@ it('registers the same free site twice and stops charging at the monthly limit',
     expect((await access('widget', first.widgetId, first.origins[0], true)).status).toBe(200)
     expect((await access('widget', first.widgetId, first.origins[0], true)).status).toBe(429)
 })
+
+it('caps developer keys across rotation and gives a new monthly allowance', async () => {
+    await db.exec("reset role; update publisher_plans set api_limit=1 where name='free'; set role service_role")
+    await call("manage_publisher('dev@example.com',null,'first')")
+    expect((await access('api','first',null,true)).remaining).toBe(0)
+    await call("manage_publisher('dev@example.com',null,'second')")
+    expect((await access('api','first',null,false)).status).toBe(401)
+    expect((await access('api','second',null,true)).status).toBe(429)
+    await db.exec("reset role; update publisher_usage set month=month-interval '1 month'; set role service_role")
+    expect((await access('api','second',null,true)).status).toBe(200)
+})

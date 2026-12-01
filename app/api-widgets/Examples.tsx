@@ -63,6 +63,7 @@ function LocationExample({ example, compact }: { example: ScoreExample; compact:
                 <div className='min-w-0'>
                     <h2 className='text-2xl font-semibold'>Embed the widget</h2>
                     <p className="mt-2 text-stone-300">Add this score to your website for free. No card required.</p>
+                    <p className="mt-2 text-stone-300">For property listings, choose “Every property listing” during setup. Each home supplies its own map coordinates.</p>
                     <a className={buttonStyle + ' inline-block'} href={setupUrl(params, compact)}>Embed this score</a>
                 </div>
                 <WidgetPreview attributes={{ ...attributes, 'data-example': example }}/>

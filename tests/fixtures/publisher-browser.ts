@@ -1,4 +1,5 @@
-import { chromium } from 'playwright'
+import { chromium, type Browser } from 'playwright'
+import { readFileSync } from 'node:fs'
 import { expect } from 'vitest'
 
 /** Drives the real publisher page and Supabase browser client. Only the hosted
@@ -53,5 +54,58 @@ export async function checkPublisherPage(base: string, email: string, token: str
         expect(snippet).toMatch(/data-publisher="[0-9a-f-]{36}"/)
         expect(snippet).toContain('data-state="WV"')
         expect(snippet).toContain('data-size="compact"')
+        await page.getByLabel('Use this widget for').selectOption('listings')
+        expect(await page.locator('pre code').innerText()).toContain('data-lat="{{ listing.latitude }}"')
+        await page.goto(base + '/publisher?use=api')
+        await page.getByRole('heading', { name: 'Get an EV readiness API key' }).waitFor()
+        await page.getByRole('button', { name: 'Replace API key' }).waitFor()
+        expect(await page.getByLabel('Your website').count()).toBe(0)
+        await checkListingNavigation(browser)
     } finally { await browser.close() }
+}
+
+// Simulate two listing tabs and a slow response from a home the visitor has left.
+async function checkListingNavigation(browser: Browser) {
+    const context = await browser.newContext()
+    const script = readFileSync(new URL('../../public/widget.js', import.meta.url), 'utf8')
+    let finishSlowRequest: (() => void) | undefined
+    const loads: string[] = []
+    await context.route('https://listings.example/**', async route => {
+        const url = new URL(route.request().url())
+        if (url.pathname === '/widget.js') return route.fulfill({ contentType: 'application/javascript', body: script })
+        if (url.pathname === '/api/widget-score') {
+            const zip = url.searchParams.get('zip')!
+            loads.push(zip)
+            if (zip === '80001') await new Promise<void>(resolve => { finishSlowRequest = resolve })
+            return route.fulfill({ json: { location: 'ZIP ' + zip, score: 61, chargers: {} } })
+        }
+        return route.fulfill({ contentType: 'text/html', body: `<div data-canicharge data-size="compact"
+            data-publisher="fixture" data-zip="${url.pathname === '/first' ? '80001' : '07001'}"></div>
+            <script defer src="/widget.js"></script>` })
+    })
+    try {
+        const first = await context.newPage()
+        const other = await context.newPage()
+        await Promise.all([first.goto('https://listings.example/first'), other.goto('https://listings.example/second')])
+        await other.getByText('ZIP 07001', { exact: true }).waitFor()
+        await expect.poll(() => Boolean(finishSlowRequest)).toBe(true)
+        await first.locator('[data-canicharge]').evaluate(node => node.setAttribute('data-zip', '78701'))
+        await first.getByText('ZIP 78701', { exact: true }).waitFor()
+        const slowResponse = first.waitForEvent('requestfinished', req => req.url().includes('zip=80001'))
+        finishSlowRequest!()
+        await slowResponse
+        await first.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))))
+        expect(await first.locator('[data-canicharge]').innerText()).toContain('ZIP 78701')
+        await first.evaluate(() => {
+            const card = document.createElement('div')
+            Object.assign(card.dataset, { canicharge: '', size: 'compact', publisher: 'fixture', zip: '90001' })
+            document.body.append(card)
+        })
+        await first.getByText('ZIP 90001', { exact: true }).waitFor()
+        expect(await other.locator('[data-canicharge]').innerText()).toContain('ZIP 07001')
+        expect(loads.sort()).toEqual(['07001', '78701', '80001', '90001'])
+    } finally {
+        finishSlowRequest?.()
+        await context.close()
+    }
 }

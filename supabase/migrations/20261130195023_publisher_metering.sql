@@ -4,11 +4,12 @@ create table public.publisher_plans (
     api_limit integer not null check (api_limit >= 0),
     widget_limit integer not null check (widget_limit >= 0)
 );
-insert into public.publisher_plans values ('free', 0, 500), ('pilot', 31000, 10000);
+insert into public.publisher_plans values ('free', 100, 500), ('pilot', 31000, 10000);
 
 create table public.publisher_accounts (
     -- Verified owner email is shared by free signup and paid checkout.
     customer text primary key,
+    developer_key_hash bytea unique,
     widget_id uuid not null unique default gen_random_uuid(),
     plan text not null default 'pilot' references public.publisher_plans,
     origins text[] not null default '{}'
@@ -58,6 +59,10 @@ begin
     from public.api_keys where api_key = p_key and status = 'active';
     if account_id is not null then
         insert into public.publisher_accounts(customer) values (account_id) on conflict do nothing;
+    end if;
+    if account_id is null then
+        select customer into account_id from public.publisher_accounts
+        where developer_key_hash = sha256(convert_to(p_key, 'UTF8'));
     end if;
     return account_id;
 end;
@@ -129,8 +134,7 @@ declare
 begin
     select * into selected from public.api_keys where lower(email) = lower(p_email) and status = 'active'
         order by created_at desc, api_key limit 1;
-    if p_new_key is not null and selected.api_key is null then return null; end if;
-    if p_new_key is not null then
+    if p_new_key is not null and selected.api_key is not null then
         perform pg_advisory_xact_lock(hashtextextended(coalesce(selected.polar_subscription_id::text, selected.api_key), 0));
         update public.api_keys set api_key = p_new_key where api_key = selected.api_key and status = 'active';
         if not found then raise exception 'Subscription changed. Reload your account.'; end if;
@@ -140,6 +144,13 @@ begin
     end if;
     insert into public.publisher_accounts(customer) values (lower(p_email)) on conflict do nothing;
     select * into strict owner from public.publisher_accounts where customer = lower(p_email) for update;
+    if p_new_key is not null then
+        -- Paid keys follow the subscription lifecycle. A developer key issued
+        -- before checkout also works with the account's upgraded allowance.
+        update public.publisher_accounts set developer_key_hash =
+            case when selected.api_key is null then sha256(convert_to(p_new_key, 'UTF8')) end
+        where customer = owner.customer returning * into owner;
+    end if;
     if p_add_origin is not null and not p_add_origin = any(owner.origins) then
         if cardinality(owner.origins) >= 20 then return jsonb_build_object('sitesFull', true); end if;
         p_origins := array_append(owner.origins, p_add_origin);
@@ -151,7 +162,7 @@ begin
         where name = case when selected.api_key is null then 'free' else owner.plan end;
     select jsonb_object_agg(channel, requests) into totals from public.publisher_usage
         where customer = owner.customer and month = period;
-    return jsonb_build_object('plan', limits.name, 'installed', exists(
+    return jsonb_build_object('plan', limits.name, 'hasKey', selected.api_key is not null or owner.developer_key_hash is not null, 'installed', exists(
         select 1 from public.publisher_usage where customer = owner.customer and channel = 'widget' and requests > 0
     ), 'widgetId', owner.widget_id, 'origins', owner.origins,
         'apiLimit', limits.api_limit, 'widgetLimit', limits.widget_limit, 'usage', coalesce(totals, '{}'::jsonb),

@@ -2,6 +2,7 @@ import { beforeEach, expect, it, vi } from 'vitest'
 import { NextRequest } from 'next/server'
 
 const mock = vi.hoisted(() => ({ access: vi.fn(), load: vi.fn() }))
+vi.mock('@/lib/score-freshness', () => ({ lastStationPublication: async () => '2026-11-29T03:00:00Z' }))
 vi.mock('@/lib/load-score', () => ({ loadScore: mock.load }))
 vi.mock('@/lib/supabase-admin', () => ({ getSupabaseAdmin: () => ({
     rpc: (_name: string, args: unknown) => ({ abortSignal: () => mock.access(args) })
@@ -33,6 +34,9 @@ it.each([401, 429])('honors publisher access status %i before scoring', async st
 it('charges a rated lookup only after it succeeds', async () => {
     const response = await GET(request(auth))
     expect(response.status).toBe(200)
+    const body = await response.json()
+    expect(body.station_data_updated_at).toBe('2026-11-29T03:00:00Z')
+    expect(Date.parse(body.refresh_after) - Date.now()).toBeCloseTo(86400000, -3)
     expect(response.headers.get('X-RateLimit-Remaining')).toBe('12')
     expect(mock.access.mock.calls.map(([args]) => args.p_charge)).toEqual([false, true])
 })

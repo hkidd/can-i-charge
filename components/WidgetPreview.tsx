@@ -3,7 +3,7 @@
 import Script from 'next/script'
 import { useRef } from 'react'
 
-export const widgetScript = '/widget.js?v=2.1.0'
+export const widgetScript = '/widget.js?v=2.2.0'
 
 export default function WidgetPreview({ attributes }: { attributes: Record<string, string> }) {
     const preview = useRef<HTMLDivElement>(null)

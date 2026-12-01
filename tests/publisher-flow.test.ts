@@ -84,7 +84,9 @@ function lookup(key: string) {
 
 it('installs a free widget and keeps the embed working through upgrade and cancellation', async () => {
     expect((await (await manage()).json()).plan).toBe('free')
-    expect((await manage('rotate')).status).toBe(403)
+    const developer = await (await manage('rotate')).json()
+    expect(developer.apiLimit).toBe(100)
+    expect((await lookup(developer.key)).status).toBe(200)
     if (process.env.PUBLISHER_BROWSER_URL) {
         const { checkPublisherPage } = await import('./fixtures/publisher-browser')
         await checkPublisherPage(process.env.PUBLISHER_BROWSER_URL, email, session, site, account)
@@ -93,7 +95,7 @@ it('installs a free widget and keeps the embed working through upgrade and cance
     }
     const owner = await (await manage()).json()
     expect(owner.origins).toEqual([site])
-    expect(owner.usage).toEqual({})
+    expect(owner.usage).toEqual({ api: 1 })
     const fetchWidget = vi.fn((url: string) => widgetScore(new NextRequest(url, { headers: { origin: site } })))
     const toggle = { onclick: () => {}, focus: () => {}, setAttribute: () => {} }
     const details = { hidden: true }
@@ -113,7 +115,7 @@ it('installs a free widget and keeps the embed working through upgrade and cance
     expect(details.hidden).toBe(false)
     toggle.onclick()
     expect(fetchWidget).toHaveBeenCalledTimes(1)
-    expect((await (await manage()).json()).usage).toEqual({ widget: 1 })
+    expect((await (await manage()).json()).usage).toEqual({ widget: 1, api: 1 })
     const start = await checkout(new NextRequest('https://app.example/api/checkout'))
     expect(start.headers.get('location')).toBe('https://checkout.example/?products=test-plan')
     expect((await notifySubscription(true)).status).toBe(200)
@@ -123,10 +125,12 @@ it('installs a free widget and keeps the embed working through upgrade and cance
     expect(key).toMatch(/^cic_live_/)
 
     expect(await (await manage()).json()).toMatchObject({ widgetId: owner.widgetId, plan: 'pilot', installed: true })
+    expect((await lookup(developer.key)).headers.get('X-RateLimit-Limit')).toBe('31000')
     expect((await lookup(key)).status).toBe(200)
-    expect((await (await manage()).json()).usage).toEqual({ widget: 1, api: 1 })
+    expect((await (await manage()).json()).usage).toEqual({ widget: 1, api: 3 })
 
     const replacement = await (await manage('rotate')).json()
+    expect((await lookup(developer.key)).status).toBe(401)
     expect((await lookup(key)).status).toBe(401)
     expect((await lookup(replacement.key)).status).toBe(200)
     expect((await notifySubscription(false)).status).toBe(200)

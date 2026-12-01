@@ -17,6 +17,11 @@ export default function ExamplesPage() {
                     Add a charging score to a website, or use the same data in your own app.
                     Choose a place below to try its live score.
                 </p>
+                <div className="mt-5 flex flex-wrap gap-5">
+                    <a className="underline" href="/publisher?use=api">Get a free API key</a>
+                    <a className="underline" href="/docs">API guide and code example</a>
+                    <a className="underline" href="/pricing">Compare allowances</a>
+                </div>
                 <Examples />
             </main>
         </div>

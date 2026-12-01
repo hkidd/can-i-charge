@@ -35,8 +35,8 @@ export function widgetAttributes(location: URLSearchParams, compact: boolean) {
     return attrs
 }
 
-export function embedCode(id: string, location: URLSearchParams, compact: boolean) {
-    const attrs = { 'data-publisher': id, ...widgetAttributes(location, compact) }
+export function embedCode(id: string, location: URLSearchParams, compact: boolean, theme: string = 'dark') {
+    const attrs = { 'data-publisher': id, 'data-theme': theme === 'light' ? 'light' : 'dark', ...widgetAttributes(location, compact) }
     const html = Object.entries(attrs).map(([k, v]) => `${k}="${escapeHtml(v)}"`).join(' ')
     const size = compact ? [270, 150] : [320, 310]
     return `<div style="max-width:100%;width:${size[0]}px;height:${size[1]}px" data-canicharge ${html}></div>\n<script defer src="https://www.canicharge.com/widget.js"></script>`
