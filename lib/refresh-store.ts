@@ -31,6 +31,15 @@ export class RefreshStore {
         }
         return data
     }
+    async latestRun() {
+        let query = getSupabaseAdmin().from('station_refresh_runs').select('id,status')
+            .order('started_at', { ascending: false }).limit(1)
+        if (this.signal) query = query.abortSignal(this.signal)
+        const { data, error } = await query.maybeSingle()
+        if (error) throw new RefreshError('Could not read the latest refresh status', 503)
+        return data ? runSchema.pick({ id: true, status: true }).parse(data) : null
+    }
+
     async begin(count: number) { return runSchema.parse(await this.rpc('begin_station_refresh', { p_station_count: count, p_run_id: randomUUID() })) }
     async staged(id: string) { return runSchema.parse(await this.rpc('mark_station_refresh_staged', { p_run_id: id })) }
     async claim(id?: string) { return runSchema.parse(await this.rpc('claim_station_refresh', { p_run_id: id ?? null, p_worker_id: this.workerId })) }

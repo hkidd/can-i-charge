@@ -2,8 +2,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { NextRequest } from 'next/server'
 import { requireRefreshAuthorization } from '@/lib/refresh-auth'
 
-const services = vi.hoisted(() => ({ stage: vi.fn(), publish: vi.fn() }))
-vi.mock('@/lib/refresh-service', () => ({ stageStationRefresh: services.stage, publishStagedRefresh: services.publish }))
+
+const services = vi.hoisted(() => ({ stage: vi.fn(), publish: vi.fn(), retry: vi.fn() }))
+vi.mock('@/lib/refresh-service', () => ({ stageStationRefresh: services.stage, publishStagedRefresh: services.publish, retryReadyRefresh: services.retry, REFRESH_DEADLINE_MS: 285000 }))
 vi.mock('server-only', () => ({}))
 vi.mock('@/lib/supabase-admin', () => ({ getSupabaseAdmin: vi.fn() }))
 
@@ -12,7 +13,10 @@ import * as smart from '@/app/api/smart-update/route'
 import * as daily from '@/app/api/cron/daily-refresh/route'
 import * as trigger from '@/app/api/cron/trigger/route'
 
+import * as retry from '@/app/api/cron/retry-ready/route'
+
 const routes = [
+    ['ready retry GET', retry.GET],
     ['refresh POST', refresh.POST], ['refresh GET', refresh.GET],
     ['smart POST', smart.POST], ['smart GET', smart.GET],
     ['daily GET', daily.GET], ['trigger POST', trigger.POST], ['trigger GET', trigger.GET]
