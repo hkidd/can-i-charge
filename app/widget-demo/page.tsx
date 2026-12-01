@@ -63,17 +63,14 @@ export default function WidgetDemoPage() {
         setTimeout(() => setCopiedCode(false), 2000)
     }
 
-    const embedCode = `<script
-  src="https://canicharge.com/widget.js"
-  data-key="YOUR_API_KEY"
-  data-address="Austin, TX"
-  data-size="${activeSize}"
-  data-theme="${activeTheme}"
-></script>`
+    const embedCode = `<div data-canicharge
+  data-city="Austin" data-state="TX"
+  data-size="${activeSize}" data-theme="${activeTheme}"></div>
+<script defer src="https://www.canicharge.com/widget.js"></script>`
 
     return (
-        <div className='scrollable-page bg-[#030712]'>
-            <Header currentPage='widget' theme='dark' />
+        <div className='scrollable-page brand-page'>
+            <Header currentPage='widget' />
 
             <main className='relative pt-28 pb-20 px-6'>
                 <div className='max-w-6xl mx-auto'>
@@ -85,20 +82,20 @@ export default function WidgetDemoPage() {
                         transition={{ duration: 0.6 }}
                     >
                         <motion.div
-                            className='inline-flex items-center gap-2 px-4 py-2 rounded-full bg-blue-500/10 border border-blue-500/20 mb-6'
+                            className='inline-flex items-center gap-2 px-4 py-2 rounded-full bg-brand-accent/10 border border-brand-accent/20 mb-6'
                             initial={{ opacity: 0, scale: 0.9 }}
                             animate={{ opacity: 1, scale: 1 }}
                             transition={{ delay: 0.2 }}
                         >
-                            <Code className='w-4 h-4 text-blue-400' />
-                            <span className='text-sm text-blue-300'>
+                            <Code className='w-4 h-4 text-brand-accent' />
+                            <span className='text-sm text-brand-accent'>
                                 One line of code
                             </span>
                         </motion.div>
 
                         <h1 className='text-5xl md:text-6xl font-bold text-white mb-6'>
                             Embed EV scores{' '}
-                            <span className='text-blue-500'>anywhere</span>
+                            <span className='text-brand-accent'>anywhere</span>
                         </h1>
                         <p className='text-xl text-white/50 max-w-2xl mx-auto leading-relaxed'>
                             Add real-time EV infrastructure scores to your real
@@ -129,7 +126,7 @@ export default function WidgetDemoPage() {
                                                 }
                                                 className={`px-4 py-2 rounded-lg text-sm font-medium transition-all ${
                                                     activeSize === size
-                                                        ? 'bg-blue-600 text-white'
+                                                        ? 'bg-brand-accent text-brand-ink'
                                                         : 'bg-white/5 text-white/60 hover:bg-white/10 hover:text-white'
                                                 }`}
                                             >
@@ -155,7 +152,7 @@ export default function WidgetDemoPage() {
                                                 }
                                                 className={`px-4 py-2 rounded-lg text-sm font-medium transition-all ${
                                                     activeTheme === theme
-                                                        ? 'bg-blue-600 text-white'
+                                                        ? 'bg-brand-accent text-brand-ink'
                                                         : 'bg-white/5 text-white/60 hover:bg-white/10 hover:text-white'
                                                 }`}
                                             >
@@ -194,65 +191,7 @@ export default function WidgetDemoPage() {
                                         </button>
                                     </div>
                                     <pre className='p-4 rounded-xl bg-black/50 border border-white/10 text-sm overflow-x-auto'>
-                                        <code className='text-white/70'>
-                                            <span className='text-cyan-400'>
-                                                {'<script'}
-                                            </span>
-                                            {'\n  '}
-                                            <span className='text-emerald-400'>
-                                                src
-                                            </span>
-                                            <span className='text-white'>
-                                                =
-                                            </span>
-                                            <span className='text-amber-400'>
-                                                &quot;https://canicharge.com/widget.js&quot;
-                                            </span>
-                                            {'\n  '}
-                                            <span className='text-emerald-400'>
-                                                data-key
-                                            </span>
-                                            <span className='text-white'>
-                                                =
-                                            </span>
-                                            <span className='text-blue-400'>
-                                                &quot;YOUR_API_KEY&quot;
-                                            </span>
-                                            {'\n  '}
-                                            <span className='text-emerald-400'>
-                                                data-address
-                                            </span>
-                                            <span className='text-white'>
-                                                =
-                                            </span>
-                                            <span className='text-amber-400'>
-                                                &quot;Austin, TX&quot;
-                                            </span>
-                                            {'\n  '}
-                                            <span className='text-emerald-400'>
-                                                data-size
-                                            </span>
-                                            <span className='text-white'>
-                                                =
-                                            </span>
-                                            <span className='text-amber-400'>
-                                                &quot;{activeSize}&quot;
-                                            </span>
-                                            {'\n  '}
-                                            <span className='text-emerald-400'>
-                                                data-theme
-                                            </span>
-                                            <span className='text-white'>
-                                                =
-                                            </span>
-                                            <span className='text-amber-400'>
-                                                &quot;{activeTheme}&quot;
-                                            </span>
-                                            {'\n'}
-                                            <span className='text-cyan-400'>
-                                                {'></script>'}
-                                            </span>
-                                        </code>
+                                        <code>{embedCode}</code>
                                     </pre>
                                 </div>
                             </div>
@@ -310,12 +249,12 @@ export default function WidgetDemoPage() {
                                     description:
                                         'Add EV readiness to property listings. Help buyers understand charging access before they move.',
                                     gradient:
-                                        'from-blue-500/20 via-blue-500/5 to-transparent',
+                                        'from-brand-accent/20 via-brand-accent/5 to-transparent',
                                     borderColor:
-                                        'border-blue-500/20 hover:border-blue-500/40',
+                                        'border-brand-accent/20 hover:border-brand-accent/40',
                                     glowColor:
-                                        'hover:shadow-[0_0_40px_-12px_rgba(59,130,246,0.4)]',
-                                    iconBg: 'bg-gradient-to-br from-blue-400 to-blue-600',
+                                        'hover:shadow-[0_0_40px_-12px_rgba(255,202,127,0.4)]',
+                                    iconBg: 'bg-brand-accent',
                                     iconColor: 'text-white'
                                 },
                                 {
@@ -385,10 +324,10 @@ export default function WidgetDemoPage() {
                         animate={{ opacity: 1, y: 0 }}
                         transition={{ delay: 0.6 }}
                     >
-                        <div className='p-8 rounded-3xl bg-gradient-to-br from-blue-500/5 to-transparent border border-blue-500/20'>
+                        <div className='p-8 rounded-3xl bg-gradient-to-br from-brand-accent/5 to-transparent border border-brand-accent/20'>
                             <div className='flex items-start gap-4 mb-6'>
-                                <div className='w-12 h-12 rounded-xl bg-blue-500/10 flex items-center justify-center'>
-                                    <Sparkles className='w-6 h-6 text-blue-400' />
+                                <div className='w-12 h-12 rounded-xl bg-brand-accent/10 flex items-center justify-center'>
+                                    <Sparkles className='w-6 h-6 text-brand-accent' />
                                 </div>
                                 <div>
                                     <h2 className='text-xl font-bold text-white mb-1'>
@@ -425,7 +364,7 @@ export default function WidgetDemoPage() {
                                 ].map((endpoint, i) => (
                                     <motion.div
                                         key={endpoint.label}
-                                        className='group p-4 rounded-xl bg-black/40 border border-white/10 hover:border-blue-500/30 hover:bg-black/50 transition-all duration-300'
+                                        className='group p-4 rounded-xl bg-black/40 border border-white/10 hover:border-brand-accent/30 hover:bg-black/50 transition-all duration-300'
                                         whileHover={{ scale: 1.02 }}
                                         initial={{
                                             opacity: 0,
@@ -435,8 +374,8 @@ export default function WidgetDemoPage() {
                                         transition={{ delay: 0.7 + i * 0.1 }}
                                     >
                                         <div className='flex items-center gap-3 mb-3'>
-                                            <div className='w-8 h-8 rounded-lg bg-blue-500/10 flex items-center justify-center group-hover:bg-blue-500/20 transition-colors'>
-                                                <endpoint.icon className='w-4 h-4 text-blue-400' />
+                                            <div className='w-8 h-8 rounded-lg bg-brand-accent/10 flex items-center justify-center group-hover:bg-brand-accent/20 transition-colors'>
+                                                <endpoint.icon className='w-4 h-4 text-brand-accent' />
                                             </div>
                                             <p className='text-sm font-medium text-white/70 group-hover:text-white transition-colors'>
                                                 {endpoint.label}
@@ -452,7 +391,7 @@ export default function WidgetDemoPage() {
                             <div className='mt-6 flex gap-4'>
                                 <a
                                     href='/docs'
-                                    className='inline-flex items-center gap-2 px-5 py-2.5 bg-blue-600 hover:bg-blue-500 text-white font-medium rounded-lg transition-colors'
+                                    className='inline-flex items-center gap-2 px-5 py-2.5 bg-brand-accent hover:bg-amber-200 text-brand-ink font-medium rounded-lg transition-colors'
                                 >
                                     View API Docs
                                 </a>
@@ -467,8 +406,8 @@ export default function WidgetDemoPage() {
                         animate={{ opacity: 1, y: 0 }}
                         transition={{ delay: 0.7 }}
                     >
-                        <div className='relative p-12 rounded-3xl bg-gradient-to-br from-blue-500/10 via-white/[0.02] to-transparent border border-blue-500/20 overflow-hidden'>
-                            <div className='absolute inset-0 bg-[radial-gradient(ellipse_at_top,rgba(59,130,246,0.1),transparent_50%)]' />
+                        <div className='relative p-12 rounded-3xl bg-gradient-to-br from-brand-accent/10 via-white/[0.02] to-transparent border border-brand-accent/20 overflow-hidden'>
+                            <div className='absolute inset-0 bg-[radial-gradient(ellipse_at_top,rgba(255,202,127,0.1),transparent_50%)]' />
                             <div className='relative'>
                                 <h2 className='text-3xl font-bold text-white mb-4'>
                                     Ready to get started?
@@ -480,7 +419,7 @@ export default function WidgetDemoPage() {
                                 <div className='flex flex-col sm:flex-row gap-4 justify-center'>
                                     <a
                                         href='/pricing'
-                                        className='inline-flex items-center justify-center gap-2 px-6 py-3 bg-blue-600 hover:bg-blue-500 text-white font-semibold rounded-xl transition-all hover:shadow-lg hover:shadow-blue-500/25'
+                                        className='inline-flex items-center justify-center gap-2 px-6 py-3 bg-brand-accent hover:bg-amber-200 text-brand-ink font-semibold rounded-xl transition-all hover:shadow-lg hover:shadow-brand-accent/25'
                                     >
                                         View Pricing
                                     </a>

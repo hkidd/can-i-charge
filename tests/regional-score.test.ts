@@ -56,3 +56,9 @@ describe('absolute fleet/provision readiness',()=>{
   expect(result.score).toBe(0);expect(result.evidence?.excluded_restricted_stations).toBe(100)
  })
 })
+
+it('keeps near-complete reporting counts without a public notice', () => {
+    const quality = getScoreDataQuality({ charger_count: 20466, unknown_port_station_count: 1 })
+    expect(quality).toMatchObject({ reported_capacity_station_count: 20465, capacity_reporting: 'partial', message: null })
+    expect(getScoreDataQuality({ charger_count: 20, unknown_port_station_count: 2 }).message).toContain('required')
+})

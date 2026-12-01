@@ -130,30 +130,11 @@ export function createPolygonLayers(map: mapboxgl.Map) {
     )
 }
 
-export function createTextLabels(map: mapboxgl.Map, zoomLevel: number) {
+export function createTextLabels(map: mapboxgl.Map) {
     // Remove existing text labels if they exist
     if (map.getLayer('region-labels')) map.removeLayer('region-labels')
     if (map.getLayer('region-labels-halo'))
         map.removeLayer('region-labels-halo')
-
-    // Determine what to show based on zoom level
-    let textField: string | mapboxgl.ExpressionSpecification = ''
-    let minZoom = 0
-    let maxZoom = 24
-
-    if (zoomLevel <= 5) {
-        textField = ['case', ['has', 'state_name'], ['get', 'state_name'], '']
-        minZoom = 3
-        maxZoom = 6
-    } else if (zoomLevel <= 9) {
-        textField = ['case', ['has', 'county_name'], ['get', 'county_name'], '']
-        minZoom = 6
-        maxZoom = 10
-    } else if (zoomLevel >= 10) {
-        textField = ['case', ['has', 'zip_code'], ['get', 'zip_code'], '']
-        minZoom = 10
-        maxZoom = 24
-    }
 
     // Use a tech-oriented font stack
     const fontStack = ['DIN Offc Pro Medium', 'Arial Unicode MS Bold']
@@ -163,10 +144,9 @@ export function createTextLabels(map: mapboxgl.Map, zoomLevel: number) {
         id: 'region-labels',
         type: 'symbol',
         source: 'regions',
-        minzoom: minZoom,
-        maxzoom: maxZoom,
+        minzoom: 3,
         layout: {
-            'text-field': textField,
+            'text-field': ['coalesce', ['get', 'zip_code'], ['get', 'county_name'], ['get', 'state_name'], ''],
             'text-font': fontStack,
             'text-size': [
                 'interpolate',

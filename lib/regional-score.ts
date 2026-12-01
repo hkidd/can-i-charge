@@ -93,7 +93,7 @@ export function getScoreDataQuality(data: ScoreInputs): ScoreDataQuality {
     return { capacity_reporting: status, station_count: total, reported_capacity_station_count: known,
         unknown_capacity_station_count: missing, reporting_fraction: fraction,
         minimum_reporting_fraction: MIN_CAPACITY_REPORTING_FRACTION,
-        message: status === 'complete' ? null : status === 'partial' ? `${coverage} Score uses reported capacity.` :
+        message: fraction >= 0.99 ? null : status === 'partial' ? `${coverage} Score uses reported capacity.` :
             `${coverage} At least 95% reporting is required for a regional score.` }
 }
 

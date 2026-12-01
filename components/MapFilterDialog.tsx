@@ -31,7 +31,7 @@ export default function MapFilterDialog({ children, titleId, onDismiss }: {
             onKeyDown={event => {
                 if (event.key !== 'Tab') return
                 const controls = Array.from(event.currentTarget.querySelectorAll<HTMLElement>(
-                    'button, a[href], input, select, textarea, [tabindex]'
+                    'button, summary, a[href], input, select, textarea, [tabindex]'
                 )).filter(element => element.tabIndex >= 0 &&
                     !element.matches(':disabled') && element.getClientRects().length > 0)
                 const first = controls[0]

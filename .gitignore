@@ -46,6 +46,7 @@ next-env.d.ts
 !/data/ev-registrations-2025.json
 !/data/passenger-miles-2023.json
 !/data/census-places-2020.json
+!/data/us-state-outlines.json
 *.geojson
 *.shp
 *.dbf
