@@ -266,7 +266,7 @@
             for (const record of records) {
                 if (record.type === 'attributes') {
                     if (record.target.matches(selector)) changed.add(record.target);
-                    else activeWidgets.delete(record.target);
+                    else if (record.attributeName === 'data-canicharge') activeWidgets.delete(record.target);
                     continue;
                 }
                 for (const node of record.addedNodes) {

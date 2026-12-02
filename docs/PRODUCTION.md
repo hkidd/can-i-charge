@@ -707,3 +707,11 @@ and 380 ZIP changes. No region was removed or inserted in this snapshot.
 3. Enable email sign-in and allow the production site's `/publisher` email-link destination, including its setup query string, in Supabase Auth. Configure its email delivery, the existing Resend integration for usage alerts, and the hosted customer portal URL in `NEXT_PUBLIC_POLAR_PORTAL_URL` for billing management.
 4. Verify one enrolled publisher on a registered HTTPS site. Check a widget load and an API lookup against the two account counters. Opening widget details is free. Confirm that a failed lookup and an unrated result leave both counters unchanged.
 5. Before opening public checkout, compare pilot volume against Vercel requests and transfer, Supabase usage, and geocoding costs. Hard caps apply with no automatic overage charges.
+
+### Private publisher checks
+
+After applying the publisher migrations, open `/admin/publisher-checks` on the canonical app domain. Allow that URL and the `/publisher/check-in` email redirect with its single-use check query parameter in Supabase Auth. Configure external email delivery for both addresses. Set `PUBLISHER_CHECK_ADMIN_EMAIL` and `PUBLISHER_CHECK_EMAIL` to different verified inboxes, and `PUBLISHER_CHECK_WIDGET_ORIGIN` to a second HTTPS hostname serving this deployment without redirects or a deployment login. The API check uses `NEXT_PUBLIC_URL` as the canonical origin.
+
+Use **Send test sign-in email**, open the link in a separate browser profile, and confirm. This registers the second origin and sets the dedicated test publisher’s API key. Reconnecting replaces that test account’s current key. **Run API and widget checks** counts one rated API lookup and two rated widget loads against the ordinary publisher quota. Keep the admin page open until the external widget finishes. Results and timestamps are visible only to the designated admin.
+
+For optional checkout checks, set a separate Polar sandbox token, product ID, and webhook secret (see `.env.example`). Point the sandbox subscription webhook at `/api/webhooks/publisher-check-sandbox`. Use the test publisher email in sandbox checkout. The page reports signed sandbox events separately from the normal billing integration’s latest recorded subscription state for that address.

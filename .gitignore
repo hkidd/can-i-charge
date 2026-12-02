@@ -61,7 +61,8 @@ server.log
 *.log
 
 # Development-only pages (not for production)
-/app/admin/
+/app/admin/*
+!/app/admin/publisher-checks/
 
 # Development-only API routes (not for production)
 /app/api/aggregate-counties/

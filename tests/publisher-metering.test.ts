@@ -12,6 +12,7 @@ beforeAll(async () => {
             polar_subscription_id text, created_at timestamptz default now(), requests_today int, last_request_date date);`)
     await migration('20261124222817_subscription_access.sql')
     await migration('20261130195023_publisher_metering.sql')
+    await migration('20261202144643_publisher_check_results.sql')
 })
 afterAll(() => db.close())
 beforeEach(async () => {
@@ -87,4 +88,11 @@ it('caps developer keys across rotation and gives a new monthly allowance', asyn
     expect((await access('api','second',null,true)).status).toBe(429)
     await db.exec("reset role; update publisher_usage set month=month-interval '1 month'; set role service_role")
     expect((await access('api','second',null,true)).status).toBe(200)
+})
+
+it('restricts check history and the billing summary to the server', async () => {
+    expect((await db.query("select active from publisher_check_billing('owner@example.com')")).rows[0]).toEqual({active:true})
+    await db.exec("set role authenticated")
+    await expect(db.query("select * from publisher_check_results")).rejects.toThrow('permission denied')
+    await expect(db.query("select * from publisher_check_billing('owner@example.com')")).rejects.toThrow('permission denied')
 })

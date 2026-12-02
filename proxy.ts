@@ -13,7 +13,7 @@ export function proxy(request: NextRequest) {
   })
   
   // Security headers
-  response.headers.set('X-Frame-Options', 'DENY')
+  if (request.nextUrl.pathname !== '/api/publisher-check-frame') response.headers.set('X-Frame-Options', 'DENY')
   response.headers.set('X-Content-Type-Options', 'nosniff')
   response.headers.set('X-XSS-Protection', '1; mode=block')
   response.headers.set('Referrer-Policy', 'strict-origin-when-cross-origin')
@@ -37,6 +37,12 @@ export function proxy(request: NextRequest) {
     "object-src 'none'"
   ]
   
+  if (request.nextUrl.pathname === '/admin/publisher-checks' && process.env.PUBLISHER_CHECK_WIDGET_ORIGIN)
+    cspDirectives.push('frame-src ' + new URL(process.env.PUBLISHER_CHECK_WIDGET_ORIGIN).origin)
+
+  // The isolated widget fixture supplies its own restrictive policy in its route.
+  if (request.nextUrl.pathname === '/api/publisher-check-frame') return response
+
   // Add CSP header
   response.headers.set(
     'Content-Security-Policy',
