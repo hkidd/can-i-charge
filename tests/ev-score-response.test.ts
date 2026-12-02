@@ -1,5 +1,5 @@
 import { beforeEach, expect, it, vi } from 'vitest'
-import { NextRequest } from 'next/server'
+
 import { calculateRegionalScore, SCORING_VERSION } from '@/lib/regional-score'
 import { scoreFixture } from './fixtures/demand'
 import { emptySummary } from '@/lib/region-aggregation'
@@ -31,7 +31,7 @@ vi.mock('@/lib/nearby-stations', async importOriginal => {
     const actual = await importOriginal<typeof import('@/lib/nearby-stations')>()
     return { ...actual, loadNearbyStations: async () => actual.summarizeNearbyStations([], 39, -105) }
 })
-import { GET } from '@/app/api/ev-score/route'
+import { loadScore } from '@/lib/load-score'
 
 beforeEach(() => {
     state.countError = false
@@ -43,9 +43,7 @@ beforeEach(() => {
 })
 
 async function responseBody() {
-    const response = await GET(new NextRequest('https://fixture.invalid/api/ev-score?lat=39&lng=-105'))
-    expect(response.status).toBe(200)
-    return response.json()
+    return loadScore(new URLSearchParams('lat=39&lng=-105'))
 }
 
 it('returns the shared regional score while keeping nearby station facts separate', async () => {

@@ -3,8 +3,8 @@ import { useState } from 'react'
 import { ArrowUpRight, Copy, Check } from 'lucide-react'
 
 const snippets = {
-    Widget: `<div data-canicharge\n  data-state="CA"\n  data-size="compact">\n</div>\n<script defer\n  src="https://www.canicharge.com${widgetScript}">\n</script>`,
-    API: 'curl "https://www.canicharge.com/api/ev-score?state=CA"'
+    Widget: `<div data-canicharge data-publisher="YOUR_WIDGET_ID"\n  data-state="CA"\n  data-size="compact">\n</div>\n<script defer\n  src="https://www.canicharge.com${widgetScript}">\n</script>`,
+    API: 'curl -H "Authorization: Bearer $CIC_API_KEY" "https://www.canicharge.com/api/ev-score?state=CA"'
 }
 
 export default function PublisherExample() {
@@ -29,7 +29,7 @@ export default function PublisherExample() {
             </header>
             <div className="publisher-demo">
                 <div className="publisher-preview">
-                    <WidgetPreview attributes={{ 'data-state': 'CA', 'data-size': 'compact' }}/>
+                    <WidgetPreview attributes={{ 'data-example': 'california', 'data-state': 'CA', 'data-size': 'compact' }}/>
                 </div>
                 <div className="code-console">
                     <div className="console-top">
@@ -40,9 +40,9 @@ export default function PublisherExample() {
                                     setNotice('')
                                 }}>{item === 'Widget' ? 'Embed HTML' : 'API request'}</button>)}
                         </div>
-                        <button className="copy-code" onClick={copy} type="button" aria-label="Copy code">
+                        {mode === 'Widget' ? <a className="copy-code" href="/publisher?state=CA&amp;size=compact">Get embed code</a> : <button className="copy-code" onClick={copy} type="button" aria-label="Copy code">
                             {notice === 'Copied' ? <Check size={15}/> : <Copy size={15}/>} Copy
-                        </button>
+                        </button>}
                     </div>
                     <div className="snippet-stack">
                         {Object.entries(snippets).map(([name, snippet]) => (

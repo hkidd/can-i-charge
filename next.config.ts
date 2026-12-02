@@ -30,6 +30,10 @@ const nextConfig: NextConfig = {
     async headers() {
         return [
             {
+                source: '/((?!api/publisher-check-frame$).*)',
+                headers: [{ key: 'X-Frame-Options', value: 'DENY' }]
+            },
+            {
                 source: '/(.*)',
                 headers: [
                     {
@@ -39,10 +43,6 @@ const nextConfig: NextConfig = {
                     {
                         key: 'X-Content-Type-Options',
                         value: 'nosniff'
-                    },
-                    {
-                        key: 'X-Frame-Options',
-                        value: 'DENY'
                     },
                     {
                         key: 'X-XSS-Protection',
@@ -61,7 +61,7 @@ const nextConfig: NextConfig = {
             },
             {
                 // These read endpoints serve the public map and third-party widgets.
-                source: '/api/:endpoint(ev-score|charging-data|geocode|top-states)',
+                source: '/api/:endpoint(widget-score|charging-data|geocode|top-states)',
                 headers: [
                     { key: 'Access-Control-Allow-Origin', value: '*' },
                     { key: 'Access-Control-Allow-Methods', value: 'GET, OPTIONS' },

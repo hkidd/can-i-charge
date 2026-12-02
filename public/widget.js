@@ -3,7 +3,9 @@
 
     const scriptUrl = document.currentScript && document.currentScript.src;
     const API_BASE = scriptUrl ? new URL(scriptUrl).origin : 'https://canicharge.com';
-    const WIDGET_VERSION = '1.5.0';
+    const WIDGET_VERSION = '2.2.0';
+    if (window.CanICharge?.version === WIDGET_VERSION) return;
+    const activeWidgets = new WeakMap();
 
     function escapeHtml(value) {
         const entities = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
@@ -35,13 +37,14 @@
             state: element.dataset.state || '',
             lat: element.dataset.lat ? parseFloat(element.dataset.lat) : null,
             lng: element.dataset.lng ? parseFloat(element.dataset.lng) : null,
-            apiKey: element.dataset.apiKey || '',
+            publisher: element.dataset.publisher || '',
+            example: element.dataset.example || '',
+            preview: element.dataset.preview === 'true',
             theme: element.dataset.theme || 'dark',
             primaryColor: colorValue(element.dataset.primaryColor, ''),
             backgroundColor: colorValue(element.dataset.backgroundColor, ''),
             textColor: colorValue(element.dataset.textColor, ''),
             size: element.dataset.size || 'standard',
-            showBranding: element.dataset.showBranding !== 'false',
             showBreakdown: element.dataset.showBreakdown === 'true',
             borderRadius: element.dataset.borderRadius ? parseInt(element.dataset.borderRadius) : 8,
         };
@@ -172,7 +175,7 @@
                     style="flex:none;align-self:flex-start;margin:0;padding:6px 2px;border:0;background:transparent;color:${theme.primary};font:600 13px/1.45 system-ui;cursor:pointer">
                     About this score</button>`}
                 ${details}
-                ${config.showBranding ? '<a style="display:block;flex:none;border-top:1px solid ' + theme.border + ';padding-top:8px;margin-top:8px;color:inherit;font-size:12px" href="' + API_BASE + '">Can I Charge?</a>' : ''}
+                <a style="display:block;flex:none;border-top:1px solid ${theme.border};padding-top:6px;margin-top:6px;color:inherit;font-size:12px" href="${API_BASE}">Powered by Can I Charge?</a>
             </div>`
         if (compact) return
         const toggle = container.querySelector('[data-switch-view]')
@@ -197,24 +200,35 @@
         if (config.city) params.set('city', config.city);
         if (config.county) params.set('county', config.county);
         if (config.state) params.set('state', config.state);
-        if (config.lat) params.set('lat', config.lat.toString());
-        if (config.lng) params.set('lng', config.lng.toString());
+        if (config.lat !== null) params.set('lat', config.lat.toString());
+        if (config.lng !== null) params.set('lng', config.lng.toString());
 
-        const url = `${API_BASE}/api/ev-score?${params.toString()}`;
-
-        const response = await fetch(url, {
-            headers: config.apiKey ? { Authorization: `Bearer ${config.apiKey}` } : {}
-        });
-        if (!response.ok) throw new Error('Failed to fetch score');
+        if (config.preview && window.location.origin === API_BASE) {
+            const response = await fetch(`${API_BASE}/api/widget-preview?${params}`)
+            if (!response.ok) throw new Error('Preview unavailable')
+            return response.json()
+        }
+        if (!config.example && !config.publisher) throw new Error('Publisher ID required')
+        params.set('publisher', config.publisher)
+        const url = config.example
+            ? `${API_BASE}/api/score-examples/${encodeURIComponent(config.example)}`
+            : `${API_BASE}/api/widget-score?${params}`
+        const response = await fetch(url, { credentials: 'omit' })
+        if (!response.ok) throw new Error(response.status === 429 ? 'Usage limit reached' : 'Score unavailable')
         return response.json();
     }
 
     // Initialize a single widget
-    async function initWidget(element) {
+    async function initWidget(element, automatic = false) {
         const config = parseConfig(element);
 
+        const signature = JSON.stringify(config);
+        if (automatic && activeWidgets.get(element)?.signature === signature) return;
+        const request = { signature };
+        activeWidgets.set(element, request);
+
         // Validate location is provided
-        if (!config.address && !config.zip && !config.state && !config.lat) {
+        if (!config.address && !config.zip && !config.state && config.lat === null) {
             renderStatus(element, config, 'alert', 'Location required');
             return;
         }
@@ -224,8 +238,9 @@
         try {
             const data = await fetchScore(config);
 
-            renderWidget(element, config, data);
+            if (activeWidgets.get(element) === request) renderWidget(element, config, data);
         } catch (error) {
+            if (activeWidgets.get(element) !== request) return;
             const message = error.message === 'Usage limit reached' ? 'Monthly or short-term usage limit reached.' : 'This score is currently unavailable.'
             renderStatus(element, config, 'alert', message)
             const link = document.createElement('a')
@@ -239,14 +254,43 @@
     // Initialize all widgets on page
     function initAllWidgets() {
         const widgets = document.querySelectorAll('[data-canicharge]');
-        widgets.forEach(initWidget);
+        widgets.forEach(element => initWidget(element, true));
+    }
+
+    // Listing apps can reuse a card or insert a new one after the page loads.
+    function start() {
+        initAllWidgets();
+        const selector = '[data-canicharge]';
+        const observer = new MutationObserver(records => {
+            const changed = new Set();
+            for (const record of records) {
+                if (record.type === 'attributes') {
+                    if (record.target.matches(selector)) changed.add(record.target);
+                    else if (record.attributeName === 'data-canicharge') activeWidgets.delete(record.target);
+                    continue;
+                }
+                for (const node of record.addedNodes) {
+                    if (node.nodeType !== 1) continue;
+                    if (node.matches(selector)) changed.add(node);
+                    node.querySelectorAll(selector).forEach(widget => changed.add(widget));
+                }
+            }
+            for (const widget of changed) {
+                if (widget.isConnected) initWidget(widget, true);
+            }
+        });
+        observer.observe(document.documentElement, {
+            childList: true, subtree: true, attributes: true,
+            attributeFilter: ['data-canicharge', 'data-publisher', 'data-address', 'data-zip',
+                'data-city', 'data-county', 'data-state', 'data-lat', 'data-lng', 'data-size']
+        });
     }
 
     // Run on DOM ready
     if (document.readyState === 'loading') {
-        document.addEventListener('DOMContentLoaded', initAllWidgets);
+        document.addEventListener('DOMContentLoaded', start);
     } else {
-        initAllWidgets();
+        start();
     }
 
     // Expose for manual initialization

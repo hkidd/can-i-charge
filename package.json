@@ -10,6 +10,7 @@
         "ingest-vmt": "node scripts/ingest-vmt-data.mjs",
         "ingest-vmt-arcgis": "node scripts/ingest-vmt-arcgis.mjs",
         "test": "vitest run",
+        "test:publisher": "vitest run tests/admin-publisher-checks.test.ts tests/publisher-flow.test.ts tests/publisher-example.test.ts tests/api-key-auth.test.ts tests/publisher-routes.test.ts tests/publisher-metering.test.ts tests/widget.test.ts tests/webhook.test.ts",
         "typecheck": "tsc --noEmit",
         "build:turbo": "next build --turbopack"
     },
@@ -47,6 +48,7 @@
         "dotenv": "18.0.10",
         "eslint": "9.39.5",
         "eslint-config-next": "16.4.6",
+        "playwright": "1.65.1",
         "supabase": "3.3.0",
         "tailwindcss": "4.3.5",
         "topojson-client": "3.1.0",

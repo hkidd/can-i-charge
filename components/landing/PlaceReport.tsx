@@ -1,6 +1,6 @@
 import { MapPin, ArrowUpRight, ChevronDown } from 'lucide-react'
 import { getScoreLabel } from '@/lib/map-utils'
-import type { EVScoreResponse } from '@/lib/api-validation'
+import type { MapSearchResult } from '@/lib/api-validation'
 import type { CityOutline } from '@/components/AddressSearch'
 
 function Boundary({ outline }: { outline: CityOutline }) {
@@ -17,7 +17,7 @@ function Boundary({ outline }: { outline: CityOutline }) {
     </svg>
 }
 
-export default function PlaceReport({ result, outline }: { result: EVScoreResponse; outline: CityOutline | null }) {
+export default function PlaceReport({ result, outline }: { result: MapSearchResult; outline: CityOutline | null }) {
     const { location, score, coordinates, evidence, data_quality } = result
     const mapUrl = '/explore?' + new URLSearchParams({ lat: String(coordinates.lat), lng: String(coordinates.lng) })
     return <article className="place-report" aria-label={'Readiness for ' + location}>
@@ -38,6 +38,7 @@ export default function PlaceReport({ result, outline }: { result: EVScoreRespon
             <p>{score === null ? data_quality?.message || 'There is too little data to rate this area.' : evidence ?
                 `The model estimates this area needs about ${Math.round(evidence.target_level2_ports).toLocaleString('en-US')} Level 2 ports and ${Math.round(evidence.target_fast_ports).toLocaleString('en-US')} fast ports. Meeting both targets earns 100.` : result?.message}</p>
         </details>
+        {result.embedQuery && <a className="report-link" href={'/publisher?' + result.embedQuery}>Embed this score <ArrowUpRight size={17}/></a>}
         <a className="report-link" href={mapUrl}>See this area on the map <ArrowUpRight size={17}/></a>
     </article>
 }

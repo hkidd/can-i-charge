@@ -1,0 +1,38 @@
+name: Publisher flow
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  publisher:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci --allow-remote=root
+      - run: npm run test:publisher
+      - run: npx playwright install --with-deps chromium
+      - name: Try the email link and register a site in Chromium
+        env:
+          NEXT_PUBLIC_SUPABASE_URL: https://publisher-fixture.supabase.co
+          NEXT_PUBLIC_SUPABASE_ANON_KEY: test-anon-key
+          NEXT_PUBLIC_POLAR_PORTAL_URL: https://billing.example/portal
+          SUPABASE_SERVICE_ROLE_KEY: test-only
+          NEXT_PUBLIC_MAPBOX_TOKEN: test-only
+          NREL_API_KEY: test-only
+          CRON_SECRET: test-only-never-used-for-cron-requests
+          PUBLISHER_BROWSER_URL: http://127.0.0.1:3219
+        run: |
+          npm run dev -- --webpack --hostname 127.0.0.1 --port 3219 > "$RUNNER_TEMP/publisher-next.log" 2>&1 &
+          trap 'kill $! 2>/dev/null || true' EXIT
+          curl --silent --show-error --fail --retry 20 --retry-connrefused --retry-delay 1 "$PUBLISHER_BROWSER_URL/publisher" -o /dev/null
+          npx vitest run tests/publisher-flow.test.ts tests/admin-publisher-checks.test.ts

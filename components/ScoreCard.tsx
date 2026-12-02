@@ -1,11 +1,11 @@
 'use client'
 
 import { useState } from 'react'
-import type { EVScoreResponse } from '@/lib/api-validation'
+import type { MapSearchResult } from '@/lib/api-validation'
 import { getScoreLabel } from '@/lib/map-utils'
 
 interface ScoreCardProps {
-    data: Pick<EVScoreResponse, 'address' | 'score' | 'region' | 'chargers'> & Partial<Pick<EVScoreResponse, 'data_quality' | 'evidence'>>
+    data: Pick<MapSearchResult, 'address' | 'score' | 'region' | 'chargers'> & Partial<Pick<MapSearchResult, 'data_quality' | 'evidence'>>
     onClose: () => void
 }
 

@@ -1,3 +1,4 @@
+import { z } from 'zod'
 import { Checkout } from '@polar-sh/nextjs'
 import { NextRequest, NextResponse } from 'next/server'
 
@@ -18,5 +19,7 @@ export async function GET(request: NextRequest) {
     const url = request.nextUrl.clone()
     url.search = ''
     url.searchParams.set('products', productId)
+    const email = z.email().safeParse(request.nextUrl.searchParams.get('customerEmail'))
+    if (email.success) url.searchParams.set('customer_email', email.data)
     return checkout(new NextRequest(url, { headers: request.headers }))
 }

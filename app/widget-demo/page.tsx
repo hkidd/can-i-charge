@@ -63,7 +63,7 @@ export default function WidgetDemoPage() {
         setTimeout(() => setCopiedCode(false), 2000)
     }
 
-    const embedCode = `<div data-canicharge
+    const embedCode = `<div data-canicharge data-publisher="YOUR_WIDGET_ID"
   data-city="Austin" data-state="TX"
   data-size="${activeSize}" data-theme="${activeTheme}"></div>
 <script defer src="https://www.canicharge.com/widget.js"></script>`

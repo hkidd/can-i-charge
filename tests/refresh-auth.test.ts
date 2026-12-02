@@ -2,6 +2,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { NextRequest } from 'next/server'
 import { requireRefreshAuthorization } from '@/lib/refresh-auth'
 
+vi.mock('next/cache', () => ({ revalidateTag: vi.fn() }))
+import { revalidateTag } from 'next/cache'
 
 const services = vi.hoisted(() => ({ stage: vi.fn(), publish: vi.fn(), retry: vi.fn() }))
 vi.mock('@/lib/refresh-service', () => ({ stageStationRefresh: services.stage, publishStagedRefresh: services.publish, retryReadyRefresh: services.retry, REFRESH_DEADLINE_MS: 285000 }))
@@ -87,6 +89,7 @@ describe('refresh authorization', () => {
         }))
         expect(response.status).toBe(200)
         expect(services.publish.mock.calls[0][0]).toBe(id)
+        expect(revalidateTag).toHaveBeenCalledWith('published-scores', 'max')
         expect(fetch).not.toHaveBeenCalled()
     })
 })

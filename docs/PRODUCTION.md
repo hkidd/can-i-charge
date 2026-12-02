@@ -420,7 +420,7 @@ require the configured bearer secret.
 - `GET /api/health` returns 200 after a successful publication within 36 hours,
   and 503 when the database is unavailable or publication is missing or stale.
 
-The staging and publication jobsare followed by a daily 05:00 UTC recovery check at `/api/cron/retry-ready`. It checks the newest run, renews its lease only if it is ready, and publishes that validated snapshot without recomputing aggregates. The main publication job limits reads and staged writes to 240 seconds and allows validation and publication to run until its 285-second deadline.
+The staging and publication jobs are followed by a daily 05:00 UTC recovery check at `/api/cron/retry-ready`. It checks the newest run, renews its lease only if it is ready, and publishes that validated snapshot without recomputing aggregates. The main publication job limits reads and staged writes to 240 seconds and allows validation and publication to run until its 285-second deadline.
 Concurrent runs are rejected. Staging writes are restricted to the run-aware RPCs; the old standalone ZIP generators are retired. Fetch/aggregation leases last six minutes; a staged
 snapshot remains claimable for 60 minutes. Ready snapshots are retained for 60 minutes after validation, including after a failed publication attempt. Expired runs are replaced by a fresh
 snapshot. A ready snapshot can be retried without recomputing aggregates, and an
@@ -699,3 +699,19 @@ then rolling back, completed publication in 14.120 seconds with the unchanged
 seconds in the earlier incremental draft. It identified 326 station additions,
 51 station changes, 198 station removals, 42 state changes, 3,142 county changes,
 and 380 ZIP changes. No region was removed or inserted in this snapshot.
+
+### Publisher pilot rollout
+
+1. Review anonymous score traffic for existing integrations and give affected publishers a key or widget ID before deploying the access change. The old script and keyless API examples will no longer retrieve a live score.
+2. Verify the production backup, then apply the publisher metering migration before deploying the app. Existing active Polar API keys continue to identify the same customers. The free plan includes 100 rated API lookups and 500 rated widget loads per month. A paid subscription for the same email retains the widget ID, websites, and usage. Plan limits are stored in `publisher_plans` and can be changed independently of prices. Monthly usage resets on the first day of the UTC calendar month.
+3. Enable email sign-in and allow the production site's `/publisher` email-link destination, including its setup query string, in Supabase Auth. Configure its email delivery, the existing Resend integration for usage alerts, and the hosted customer portal URL in `NEXT_PUBLIC_POLAR_PORTAL_URL` for billing management.
+4. Verify one enrolled publisher on a registered HTTPS site. Check a widget load and an API lookup against the two account counters. Opening widget details is free. Confirm that a failed lookup and an unrated result leave both counters unchanged.
+5. Before opening public checkout, compare pilot volume against Vercel requests and transfer, Supabase usage, and geocoding costs. Hard caps apply with no automatic overage charges.
+
+### Private publisher checks
+
+After applying the publisher migrations, open `/admin/publisher-checks` on the canonical app domain. Allow that URL and the `/publisher/check-in` email redirect with its single-use check query parameter in Supabase Auth. Configure external email delivery for both addresses. Set `PUBLISHER_CHECK_ADMIN_EMAIL` and `PUBLISHER_CHECK_EMAIL` to different verified inboxes, and `PUBLISHER_CHECK_WIDGET_ORIGIN` to a second HTTPS hostname serving this deployment without redirects or a deployment login. The API check uses `NEXT_PUBLIC_URL` as the canonical origin.
+
+Use **Send test sign-in email**, open the link in a separate browser profile, and confirm. This registers the second origin and sets the dedicated test publisher’s API key. Reconnecting replaces that test account’s current key. **Run API and widget checks** counts one rated API lookup and two rated widget loads against the ordinary publisher quota. Keep the admin page open until the external widget finishes. Results and timestamps are visible only to the designated admin.
+
+For optional checkout checks, set a separate Polar sandbox token, product ID, and webhook secret (see `.env.example`). Point the sandbox subscription webhook at `/api/webhooks/publisher-check-sandbox`. Use the test publisher email in sandbox checkout. The page reports signed sandbox events separately from the normal billing integration’s latest recorded subscription state for that address.
