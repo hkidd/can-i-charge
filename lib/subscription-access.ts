@@ -26,13 +26,18 @@ export function subscriptionHasAccess(subscription: z.infer<typeof subscriptionS
 
 export async function applySubscriptionEvent(type: string, timestamp: string, input: unknown) {
     const subscription = subscriptionSchema.parse(input)
-    const productId = process.env.POLAR_PRODUCT_ID
-    if (!productId?.trim()) throw new Error('Subscription product is not configured')
+    // Accept either monthly or annual product, with fallback to legacy single product
+    const validProductIds = [
+        process.env.POLAR_PRODUCT_ID_MONTHLY,
+        process.env.POLAR_PRODUCT_ID_ANNUAL,
+        process.env.POLAR_PRODUCT_ID
+    ].filter(Boolean) as string[]
+    if (validProductIds.length === 0) throw new Error('Subscription product is not configured')
     const database = getSupabaseAdmin()
     const { data, error } = await database.rpc('apply_subscription_access', {
         p_subscription_id: subscription.id,
         p_updated_at: subscription.modified_at ?? timestamp,
-        p_active: subscription.product_id === productId && subscriptionHasAccess(subscription, type),
+        p_active: validProductIds.includes(subscription.product_id) && subscriptionHasAccess(subscription, type),
         p_email: subscription.customer.email,
         p_customer_id: subscription.customer_id,
         p_new_api_key: generateApiKey()
