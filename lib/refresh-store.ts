@@ -48,7 +48,12 @@ export class RefreshStore {
             p_run_id: id, p_states: counts.states, p_counties: counts.counties, p_zips: counts.zips, p_diagnostics: diagnostics
         }))
     }
-    async publish(id: string) { return runSchema.parse(await this.rpc('publish_station_refresh', { p_run_id: id })) }
+    async publish(id: string) {
+        const result = runSchema.parse(await this.rpc('publish_station_refresh', { p_run_id: id }))
+        try { await this.rpc('cleanup_staging_data', {}) }
+        catch (e) { console.error('Staging cleanup failed:', e instanceof Error ? e.message : e) }
+        return result
+    }
     async fail(id: string, error: unknown) {
         // Failure reporting must still work if the request's processing deadline elapsed.
         const { error: failure } = await getSupabaseAdmin().rpc('fail_station_refresh', {
