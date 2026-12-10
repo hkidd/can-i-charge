@@ -19,13 +19,20 @@ export async function POST(request: NextRequest) {
     }
 
     try {
+        const webhookId = request.headers.get('webhook-id')
+        const webhookTimestamp = request.headers.get('webhook-timestamp')
+        const webhookSignature = request.headers.get('webhook-signature')
+        if (!webhookId || !webhookTimestamp || !webhookSignature) {
+            return NextResponse.json({ error: 'Missing webhook headers' }, { status: 401 })
+        }
+
         const payload = await request.text()
         let event: Awaited<ReturnType<typeof webhooks.validateEvent>>
         try {
             event = await webhooks.validateEvent(payload, {
-                'webhook-id': request.headers.get('webhook-id') || '',
-                'webhook-timestamp': request.headers.get('webhook-timestamp') || '',
-                'webhook-signature': request.headers.get('webhook-signature') || ''
+                'webhook-id': webhookId,
+                'webhook-timestamp': webhookTimestamp,
+                'webhook-signature': webhookSignature
             }, webhookSecret)
         } catch (error) {
             if (error instanceof webhooks.PolarWebhookVerificationError) {
