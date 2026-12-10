@@ -5,8 +5,14 @@ import { NextRequest, NextResponse } from 'next/server'
 export async function GET(request: NextRequest) {
     const accessToken = process.env.POLAR_ACCESS_TOKEN
     const publicUrl = process.env.NEXT_PUBLIC_URL
-    const productId = process.env.POLAR_PRODUCT_ID
     const environment = process.env.POLAR_ENVIRONMENT || 'production'
+
+    // Support monthly/annual plans, with fallback to legacy single product
+    const plan = request.nextUrl.searchParams.get('plan')
+    const productId = plan === 'annual'
+        ? process.env.POLAR_PRODUCT_ID_ANNUAL
+        : process.env.POLAR_PRODUCT_ID_MONTHLY ?? process.env.POLAR_PRODUCT_ID
+
     if (!accessToken?.trim() || !publicUrl || !productId?.trim() ||
         !['production', 'sandbox'].includes(environment)) {
         return NextResponse.json({ error: 'Checkout service is not configured' }, { status: 503 })
