@@ -4,7 +4,7 @@ import { useRef } from 'react'
 import { ArrowUpRight, Zap } from 'lucide-react'
 import ServiceStatusBanner from './ServiceStatusBanner'
 
-type Page = 'home' | 'map' | 'widget' | 'docs' | 'pricing' | 'support' | 'methodology' | 'launch'
+type Page = 'home' | 'map' | 'widget' | 'docs' | 'pricing' | 'support' | 'methodology' | 'launch' | 'account'
 export default function Header({ currentPage }: { currentPage: Page }) {
     const menu = useRef<HTMLDetailsElement>(null)
     const home = currentPage === 'home'
